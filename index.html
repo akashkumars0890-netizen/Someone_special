@@ -1,0 +1,2649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>A little garden for Sara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html,body {
+    margin:0; padding:0; width:100%; height:100%;
+    font-family:'Fraunces', serif;
+    overflow:hidden;
+    background:#0b1220;
+    touch-action: manipulation;
+  }
+  #app { position:relative; width:100%; height:100vh; height:100dvh; overflow:hidden; }
+
+  .scene {
+    position:absolute; inset:0;
+    display:none;
+    align-items:center; justify-content:center;
+    flex-direction:column;
+  }
+  .scene.active { display:flex; }
+
+  /* ---------- Scene 1: question ---------- */
+  #question-scene {
+    background: radial-gradient(ellipse at top, #fdf3e7 0%, #f6e4d3 40%, #e9c9c0 100%);
+    text-align:center; padding:2rem; position:relative;
+  }
+  #petal-field { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+  .petal {
+    position:absolute; top:-8%; width:12px; height:12px;
+    background: radial-gradient(circle at 30% 30%, #fff0f5, #f0a8c2 70%);
+    border-radius: 70% 30% 70% 30% / 60% 40% 60% 40%;
+    animation-name: petalDrift; animation-timing-function: linear; animation-iteration-count: infinite;
+    opacity:0;
+  }
+  @keyframes petalDrift {
+    0%   { transform: translateY(-10%) translateX(0) rotate(0deg); opacity:0; }
+    8%   { opacity:0.8; }
+    92%  { opacity:0.8; }
+    100% { transform: translateY(120vh) translateX(var(--drift,24px)) rotate(300deg); opacity:0; }
+  }
+  #question-scene .content { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; }
+  #question-scene h1 {
+    font-size: clamp(1.4rem, 5.8vw, 2.5rem);
+    font-weight:600;
+    margin: 0 0 0.35rem;
+    line-height:1.25;
+    background: linear-gradient(90deg, #c2185b, #e0557d, #f2a65a, #c2185b);
+    background-size: 300% auto;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation: shimmer 7s linear infinite;
+  }
+  #question-scene p.sub {
+    color:#8a6a5f; font-size:clamp(0.85rem, 3vw, 1rem); margin:0 0 1rem; font-style:italic;
+  }
+  .mini-divider {
+    display:flex; align-items:center; gap:10px; margin-bottom:1.4rem; opacity:0.8;
+  }
+  .mini-divider .line { width:34px; height:1px; background:linear-gradient(90deg, transparent, #c98f7d, transparent); }
+  .mini-divider .heart { color:#c2185b; font-size:0.9rem; animation: heartbeat 1.7s ease-in-out infinite; }
+  @keyframes heartbeat {
+    0%,100% { transform:scale(1); }
+    25% { transform:scale(1.18); }
+    40% { transform:scale(0.94); }
+  }
+  .flower-grid {
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(10px, 3vw, 18px);
+    max-width: 620px;
+    width: 94%;
+  }
+  .flower-choice {
+    background: rgba(255,255,255,0.55);
+    border: 1px solid rgba(120,80,70,0.25);
+    border-radius: 16px;
+    padding: clamp(8px, 2.5vw, 14px) 6px 8px;
+    cursor:pointer;
+    -webkit-user-select:none; user-select:none;
+    transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+    display:flex; flex-direction:column; align-items:center;
+    opacity:0; transform:translateY(10px) scale(0.92);
+    animation: choiceIn 0.6s ease forwards;
+  }
+  @keyframes choiceIn { to { opacity:1; transform:translateY(0) scale(1); } }
+  .flower-choice:hover, .flower-choice:active {
+    transform: translateY(-4px);
+    background: rgba(255,255,255,0.9);
+    box-shadow: 0 10px 22px rgba(194,24,91,0.18);
+  }
+  .flower-choice svg { width: clamp(42px, 12vw, 64px); height: auto; }
+  .flower-choice span {
+    margin-top:4px; font-size:clamp(0.75rem, 2.6vw, 0.95rem); color:#5c3a3a; font-weight:600;
+  }
+  @media (max-width: 380px){
+    .flower-grid { grid-template-columns: repeat(2, 1fr); max-width: 320px; }
+  }
+
+  /* ---------- Scene 2: grow ---------- */
+  #garden-scene {
+    background: linear-gradient(180deg, #a9d6e8 0%, #cfe9e2 45%, #eaf4d8 70%, #dff0c8 100%);
+    cursor: pointer;
+  }
+  #sky-layer { position:absolute; inset:0; pointer-events:none; }
+  #name-banner {
+    position:absolute; top:5%; left:50%; transform:translateX(-50%);
+    text-align:center; pointer-events:none; z-index:5;
+  }
+  #name-banner .hello { font-size:1rem; color:#4a6b57; letter-spacing:2px; text-transform:uppercase; opacity:0.75; }
+  #name-banner .name {
+    font-family:'Caveat', cursive;
+    font-size: clamp(2.6rem, 8vw, 4.2rem);
+    font-weight:700;
+    background: linear-gradient(90deg, #e0557d, #f2a65a, #6fbf73, #4aa3d1, #a273d1, #e0557d);
+    background-size: 300% auto;
+    -webkit-background-clip: text; background-clip:text; color:transparent;
+    animation: shimmer 6s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: 300% center; } }
+  #instruction {
+    position:absolute; top:22%; left:50%; transform:translateX(-50%);
+    color:#3f5a48; font-size:clamp(0.75rem, 3vw, 0.95rem); font-style:italic; opacity:0.85;
+    pointer-events:none; text-align:center; z-index:5; width:88%; padding:0 4%;
+    transition: opacity 0.4s ease;
+  }
+  #ground {
+    position:absolute; bottom:0; left:0; width:100%; height:22%;
+    background: linear-gradient(180deg, #bfe08f 0%, #9dc96e 100%);
+    pointer-events:none;
+  }
+
+  /* each tap grows its own flower, right where she clicks */
+  .planted-flower {
+    position:absolute; bottom:16%;
+    transform: translateX(-50%) scale(0);
+    transform-origin: bottom center;
+    cursor:pointer;
+    animation: growPop 0.9s cubic-bezier(.34,1.56,.64,1) forwards;
+    z-index:3;
+  }
+  @keyframes growPop { to { transform: translateX(-50%) scale(1); } }
+  .flower-sway {
+    transform-origin: bottom center;
+    animation: sway 4s ease-in-out infinite 0.9s, glowpulse 1.8s ease-out 0.05s forwards;
+  }
+  @keyframes sway {
+    0%,100% { transform: rotate(-2.5deg); }
+    50% { transform: rotate(2.5deg); }
+  }
+  @keyframes glowpulse {
+    0%   { filter: drop-shadow(0 0 0 rgba(255,244,180,0)); }
+    35%  { filter: drop-shadow(0 0 14px rgba(255,229,140,0.95)) drop-shadow(0 0 26px rgba(255,200,120,0.6)); }
+    70%  { filter: drop-shadow(0 0 9px rgba(255,229,140,0.6)); }
+    100% { filter: drop-shadow(0 0 4px rgba(255,229,140,0.4)); }
+  }
+
+  .sparkle {
+    position:absolute; width:6px; height:6px; border-radius:50%;
+    background: radial-gradient(circle, #fff, #ffe08a 60%, transparent 75%);
+    pointer-events:none; z-index:6;
+    animation: sparkleFloat 1s ease-out forwards;
+  }
+  @keyframes sparkleFloat {
+    0% { transform: translateY(0) scale(1); opacity:1; }
+    100% { transform: translateY(-46px) scale(0); opacity:0; }
+  }
+
+  .tap-effect {
+    position:absolute; pointer-events:none; z-index:8;
+    transform:translate(-50%,-100%); text-align:center;
+  }
+  .tap-effect .bmsg-bubble {
+    background:#fffaf3; border:1px solid #e6cfc2; border-radius:12px;
+    padding:6px 10px; margin-bottom:5px; display:inline-block;
+    font-size:clamp(0.68rem, 2.6vw, 0.8rem); color:#5c3a3a; line-height:1.3;
+    max-width:150px; box-shadow:0 4px 14px rgba(0,0,0,0.12);
+    opacity:0; font-family:'Fraunces',serif;
+    animation: bubbleFade 2.6s ease forwards;
+  }
+  @keyframes bubbleFade {
+    0%   { opacity:0; transform:translateY(6px); }
+    14%  { opacity:1; transform:translateY(0); }
+    78%  { opacity:1; }
+    100% { opacity:0; transform:translateY(-10px); }
+  }
+  .tap-effect .bmsg-fly {
+    width:28px; margin:0 auto;
+    animation: butterflyFloat 2.6s ease-in-out forwards;
+  }
+  .tap-effect .bmsg-fly svg { width:100%; height:auto; display:block; }
+  .wing-l, .wing-r { transform-origin: 15px 12px; }
+  .wing-l { animation: flapL 0.22s ease-in-out infinite alternate; }
+  .wing-r { animation: flapR 0.22s ease-in-out infinite alternate; }
+  @keyframes flapL { 0% { transform: scaleX(1); } 100% { transform: scaleX(0.35); } }
+  @keyframes flapR { 0% { transform: scaleX(1); } 100% { transform: scaleX(0.35); } }
+  @keyframes butterflyFloat {
+    0%   { transform: translate(0,10px) scale(0.5); opacity:0; }
+    12%  { opacity:1; }
+    45%  { transform: translate(16px,-30px) scale(1); }
+    75%  { transform: translate(-6px,-54px) scale(0.95); }
+    100% { transform: translate(8px,-84px) scale(0.8); opacity:0; }
+  }
+
+  #envelope-trigger {
+    position:absolute; bottom:4%; right:4%;
+    display:none; flex-direction:column; align-items:center;
+    cursor:pointer; z-index:10;
+    animation: bob 2.2s ease-in-out infinite;
+  }
+  #envelope-trigger.show { display:flex; }
+  @keyframes bob { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+  #envelope-trigger span {
+    margin-top:6px; font-size:clamp(0.65rem, 2.6vw, 0.8rem); color:#4a3b33; background:#fffaf3;
+    padding:3px 8px; border-radius:10px; border:1px solid #e6cfc2; white-space:nowrap;
+  }
+  #envelope-trigger svg { width: clamp(36px, 9vw, 46px); height:auto; }
+
+  /* ---------- Scene 3: bouquet ---------- */
+  #bouquet-scene {
+    background: radial-gradient(ellipse at top, #fbeee0 0%, #f3d9d4 60%, #e6c3c9 100%);
+    justify-content:flex-start;
+    overflow-y:auto;
+    padding: 6vh 1rem 3rem;
+  }
+  #envelope-wrap { text-align:center; cursor:pointer; padding: 0 6vw; position:relative; }
+  #envelope-wrap svg { width: clamp(110px, 34vw, 140px); height:auto; }
+  #envelope-wrap p {
+    margin-top: 14px; color:#6b4a41; font-size:clamp(0.85rem, 3.4vw, 1rem);
+  }
+  .flap { transform-origin: 50px 40px; transition: transform 0.6s ease; }
+  #envelope-wrap.opened .flap { transform: rotateX(150deg); }
+  #bouquet-reveal {
+    display:none; flex-direction:column; align-items:center;
+    animation: fadeUp 0.8s ease forwards;
+  }
+  @keyframes fadeUp { from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:translateY(0);} }
+  #bouquet-reveal.show { display:flex; }
+  #bouquet-caption {
+    font-family:'Caveat', cursive; font-size:clamp(1.8rem, 7vw, 2.4rem); color:#7a3b45; margin-top:0.5rem;
+  }
+  #bouquet-sub { color:#8a5c53; font-size:clamp(0.8rem, 3vw, 0.95rem); font-style:italic; margin-top:-0.4rem; text-align:center; padding:0 6vw;}
+  .again-btn {
+    margin-top:1.2rem; background:#7a3b45; color:#fdf3ea; border:none;
+    padding:10px 22px; border-radius:20px; font-size:clamp(0.85rem, 3vw, 0.9rem); cursor:pointer;
+    font-family:'Fraunces',serif; -webkit-tap-highlight-color:transparent;
+  }
+  #letter-card {
+    display:none; flex-direction:column; align-items:center;
+    max-width: 480px; width: 90%;
+    background:#fffaf3; border:1px solid #ecd5c5; border-radius:16px;
+    padding: 1.6rem 1.8rem; margin: 0 auto 1.6rem;
+    box-shadow: 0 10px 26px rgba(120,70,60,0.12);
+    animation: fadeUp 0.7s ease forwards;
+  }
+  #letter-card.show { display:flex; }
+  .letter-heart {
+    font-size:1.5rem; color:#c2185b; margin-bottom:0.5rem;
+    animation: heartbeat 1.6s ease-in-out infinite;
+  }
+  #letter-card p {
+    color:#5c3a3a; font-size:clamp(0.88rem, 3vw, 0.98rem); line-height:1.7; margin:0 0 0.7rem;
+    text-align:left;
+  }
+  #letter-card p.letter-ps {
+    font-style:italic; color:#a15b6a; font-size:clamp(0.8rem, 2.8vw, 0.9rem);
+    margin-top:0.2rem; align-self:flex-start;
+  }
+  #letter-card .signoff {
+    font-family:'Caveat', cursive; font-size:1.6rem; color:#7a3b45; align-self:flex-end; margin-top:0.3rem;
+  }
+  .reveal-btn {
+    margin-top:0.6rem; background:#c2185b; color:#fff8f3; border:none;
+    padding:9px 20px; border-radius:20px; font-size:clamp(0.82rem, 3vw, 0.9rem); cursor:pointer;
+    font-family:'Fraunces',serif; -webkit-tap-highlight-color:transparent;
+  }
+  #bouquet-holder {
+    width: min(300px, 82vw);
+    margin: 0 auto;
+  }
+  #bouquet-holder svg { width:100%; height:auto; display:block; }
+
+  /* ---------- Wax seal ---------- */
+  #wax-seal {
+    position:absolute; left:50%; top:60%; transform:translate(-50%,-50%);
+    z-index:6; cursor:pointer; width:44px; height:44px;
+    filter: drop-shadow(0 3px 6px rgba(90,20,20,0.35));
+    transition: filter 0.2s ease;
+  }
+  #wax-seal:active { filter: drop-shadow(0 1px 3px rgba(90,20,20,0.3)) brightness(0.95); }
+  #wax-seal svg { width:100%; height:100%; display:block; }
+  #wax-seal.melt {
+    animation: sealMelt 0.7s ease-in forwards;
+    pointer-events:none;
+  }
+  @keyframes sealMelt {
+    0%   { transform:translate(-50%,-50%) scale(1); opacity:1; border-radius:50%; }
+    40%  { transform:translate(-50%,-42%) scale(1.12,0.86); opacity:1; }
+    100% { transform:translate(-50%,10%) scale(1.4,0.2); opacity:0; }
+  }
+  #envelope-wrap p.seal-hint { font-size:clamp(0.72rem, 2.8vw, 0.85rem); opacity:0.75; margin-top:8px; }
+
+  /* ---------- Confetti petal burst ---------- */
+  .confetti-petal {
+    position:absolute; width:9px; height:12px; border-radius:60% 40% 60% 40%;
+    pointer-events:none; z-index:60; animation: confettiBurst ease-out forwards;
+  }
+  @keyframes confettiBurst {
+    0%   { transform: translate(0,0) rotate(0deg) scale(0.5); opacity:1; }
+    55%  { transform: translate(var(--dx), calc(var(--dy) - 10px)) rotate(220deg) scale(1); opacity:1; }
+    100% { transform: translate(var(--dx), calc(var(--dy) + 150px)) rotate(420deg) scale(0.9); opacity:0; }
+  }
+
+  /* ---------- Bouquet keepsake extras ---------- */
+  #bouquet-date {
+    font-size:clamp(0.72rem, 2.6vw, 0.85rem); color:#a15b6a; font-style:italic;
+    margin-top:0.3rem; letter-spacing:0.5px;
+  }
+  .keep-btn {
+    margin-top:0.7rem; background:#fffaf3; color:#7a3b45; border:1px solid #d9b79f;
+    padding:9px 18px; border-radius:20px; font-size:clamp(0.8rem, 2.9vw, 0.88rem); cursor:pointer;
+    font-family:'Fraunces',serif; -webkit-tap-highlight-color:transparent;
+  }
+  .keep-btn:active { background:#f6e9dd; }
+  .bouquet-actions { display:flex; flex-wrap:wrap; gap:0.6rem; justify-content:center; margin-top:0.4rem; }
+
+  /* ---------- Special flower badge ---------- */
+  .flower-choice.special-choice { border-color:rgba(194,24,91,0.45); position:relative; }
+  .flower-choice.special-choice::after {
+    content:'✦'; position:absolute; top:4px; right:8px; color:#c2185b; font-size:0.8rem;
+    animation: heartbeat 1.7s ease-in-out infinite;
+  }
+
+  /* ---------- Sticker sheet ---------- */
+  #sticker-section { margin-top:1.4rem; display:flex; flex-direction:column; align-items:center; }
+  #sticker-sheet {
+    display:none; grid-template-columns:repeat(2, 1fr); gap:14px; margin-top:0.9rem;
+    max-width:300px; width:90%;
+  }
+  #sticker-sheet.show { display:grid; }
+  .sticker {
+    background:#fffaf3; border:2px dashed #d9b79f; border-radius:50%; aspect-ratio:1;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px;
+    box-shadow:0 4px 12px rgba(120,70,60,0.1);
+  }
+  .sticker svg { width:58%; height:auto; }
+  .sticker span {
+    font-family:'Caveat', cursive; font-size:1.05rem; color:#7a3b45; margin-top:2px; text-transform:capitalize;
+  }
+
+  /* ---------- Firefly / hidden garden trigger ---------- */
+  #firefly {
+    position:fixed; left:0; top:0; width:14px; height:14px; border-radius:50%;
+    background: radial-gradient(circle, #fffce0, #ffe066 55%, transparent 75%);
+    box-shadow: 0 0 10px 4px rgba(255,224,102,0.85);
+    display:none; z-index:70; cursor:pointer;
+  }
+  #firefly.dart { animation: fireflyDart linear forwards; }
+  @keyframes fireflyDart {
+    0%   { transform: translate(var(--sx), var(--sy)); opacity:0; }
+    8%   { opacity:1; }
+    90%  { opacity:1; }
+    100% { transform: translate(var(--ex), var(--ey)); opacity:0; }
+  }
+
+  /* ---------- Secret garden scene ---------- */
+  #secret-scene {
+    background: radial-gradient(ellipse at top, #1c2b44 0%, #16233a 55%, #0d1626 100%);
+    text-align:center; padding:2rem;
+  }
+  #secret-scene .content { max-width:480px; }
+  #secret-scene h2 {
+    font-family:'Caveat', cursive; font-weight:700; color:#ffe9b8;
+    font-size:clamp(1.8rem, 7vw, 2.6rem); margin:0 0 0.6rem;
+  }
+  #secret-scene p {
+    color:#d7e2f2; font-size:clamp(0.85rem, 3.2vw, 1rem); line-height:1.7;
+  }
+  #secret-fireflies { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  .bg-firefly {
+    position:absolute; width:5px; height:5px; border-radius:50%;
+    background: radial-gradient(circle, #fffce0, #ffe066 60%, transparent 75%);
+    box-shadow:0 0 8px 3px rgba(255,224,102,0.7);
+    animation: bgFireflyFloat ease-in-out infinite;
+  }
+  @keyframes bgFireflyFloat {
+    0%,100% { transform:translate(0,0); opacity:0.3; }
+    50% { transform:translate(14px,-18px); opacity:0.95; }
+  }
+
+  /* ---------- image save modal ---------- */
+  #image-modal {
+    display:none; position:fixed; inset:0; z-index:100;
+    background:rgba(20,12,10,0.72);
+    align-items:center; justify-content:center; padding:5vh 4vw;
+  }
+  #image-modal.show { display:flex; }
+  #image-modal-inner {
+    background:#fffaf3; border-radius:16px; padding:1.1rem;
+    max-width:min(92vw, 480px); max-height:92vh; overflow-y:auto;
+    display:flex; flex-direction:column; align-items:center;
+    box-shadow:0 20px 50px rgba(0,0,0,0.35);
+  }
+  #image-modal-img {
+    max-width:100%; max-height:60vh; border-radius:8px; display:block;
+    box-shadow:0 6px 18px rgba(0,0,0,0.2);
+  }
+  .modal-hint {
+    font-size:clamp(0.72rem, 2.8vw, 0.85rem); color:#8a5c53; font-style:italic;
+    text-align:center; margin:0.7rem 0 0.2rem;
+  }
+  #image-modal-actions { display:flex; gap:0.6rem; margin-top:0.6rem; flex-wrap:wrap; justify-content:center; }
+  #image-modal-actions a.keep-btn { text-decoration:none; }
+
+  /* ---------- error toast ---------- */
+  #error-toast {
+    position:fixed; left:50%; bottom:6%; transform:translateX(-50%) translateY(20px);
+    background:#5c3a3a; color:#fdf3ea; padding:10px 18px; border-radius:20px;
+    font-size:clamp(0.78rem, 2.8vw, 0.88rem); font-family:'Fraunces',serif;
+    opacity:0; pointer-events:none; z-index:110; max-width:86vw; text-align:center;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  #error-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ---------- why this flower reveal ---------- */
+  #why-flower-banner {
+    position:absolute; top:36%; left:50%; transform:translateX(-50%) translateY(-8px);
+    max-width:88%; width:320px; text-align:center; z-index:9;
+    background:#fffaf3; border:1px solid #e6cfc2; border-radius:14px;
+    padding:10px 16px; box-shadow:0 8px 20px rgba(120,70,60,0.16);
+    opacity:0; pointer-events:none; transition: opacity 0.5s ease, transform 0.5s ease;
+    cursor:pointer;
+  }
+  #why-flower-banner.show { opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+  #why-flower-banner .wf-label { font-size:0.68rem; letter-spacing:1.5px; text-transform:uppercase; color:#a15b6a; opacity:0.8; }
+  #why-flower-banner .wf-text { font-size:clamp(0.8rem, 3vw, 0.92rem); color:#5c3a3a; font-style:italic; margin-top:2px; line-height:1.4; }
+
+  /* ---------- badge tray ---------- */
+  #badge-tray {
+    position:fixed; top:calc(12px + env(safe-area-inset-top,0px)); left:12px; z-index:50;
+    background:rgba(255,250,243,0.92); border:1px solid #e6cfc2; border-radius:20px;
+    padding:6px 12px 6px 10px; display:flex; align-items:center; gap:5px;
+    cursor:pointer; font-family:'Fraunces',serif; font-size:0.85rem; color:#7a3b45;
+    box-shadow:0 4px 12px rgba(120,70,60,0.15);
+  }
+  #badge-tray .badge-icon { font-size:1rem; }
+  #badge-tray.pulse { animation: badgePulse 0.6s ease; }
+  @keyframes badgePulse { 0%,100%{transform:scale(1);} 40%{transform:scale(1.18);} }
+
+  /* ---------- badge / field guide modals ---------- */
+  .info-modal { display:none; position:fixed; inset:0; z-index:100; background:rgba(20,12,10,0.72); align-items:center; justify-content:center; padding:5vh 4vw; }
+  .info-modal.show { display:flex; }
+  .info-modal-inner {
+    background:#fffaf3; border-radius:16px; padding:1.4rem 1.3rem; max-width:min(92vw,480px); max-height:86vh; overflow-y:auto;
+    box-shadow:0 20px 50px rgba(0,0,0,0.35); width:100%;
+  }
+  .info-modal-inner h3 { font-family:'Caveat',cursive; font-size:1.7rem; color:#7a3b45; margin:0 0 0.7rem; text-align:center; }
+  .badge-list { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:0.6rem; }
+  .badge-item { display:flex; flex-direction:column; align-items:center; text-align:center; padding:8px 4px; border-radius:12px; background:#fff2e4; border:1px dashed #e6cfc2; }
+  .badge-item.locked { opacity:0.35; }
+  .badge-item .b-icon { font-size:1.7rem; }
+  .badge-item .b-label { font-size:0.66rem; color:#5c3a3a; margin-top:3px; line-height:1.25; }
+  .field-guide-entry { display:flex; align-items:center; gap:12px; padding:8px 4px; border-bottom:1px solid #f0ded0; }
+  .field-guide-entry:last-child { border-bottom:none; }
+  .field-guide-entry svg { width:44px; height:auto; flex-shrink:0; }
+  .field-guide-entry .fg-name { font-weight:600; color:#7a3b45; text-transform:capitalize; font-size:0.92rem; }
+  .field-guide-entry .fg-meaning { font-size:0.8rem; color:#8a5c53; font-style:italic; margin-top:1px; }
+  .info-modal-close { display:block; margin:0.8rem auto 0; }
+
+  /* ---------- make a wish ---------- */
+  #wish-trigger {
+    position:absolute; bottom:4%; left:4%; z-index:10;
+    display:flex; flex-direction:column; align-items:center; cursor:pointer;
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  #wish-trigger .wish-emoji { font-size:clamp(1.4rem, 5.5vw, 1.8rem); }
+  #wish-trigger span { margin-top:4px; font-size:clamp(0.62rem, 2.4vw, 0.75rem); color:#4a3b33; background:#fffaf3; padding:3px 8px; border-radius:10px; border:1px solid #e6cfc2; white-space:nowrap; }
+  .dandelion-seed {
+    position:absolute; width:5px; height:5px; border-radius:50%; background:#fdfdf5;
+    box-shadow:0 0 0 1px rgba(180,180,150,0.5); pointer-events:none; z-index:9;
+    animation-name: seedScatter; animation-timing-function:ease-out; animation-fill-mode:forwards;
+  }
+  @keyframes seedScatter {
+    0% { transform:translate(0,0) scale(1); opacity:1; }
+    100% { transform:translate(var(--sdx), var(--sdy)) scale(0.4); opacity:0; }
+  }
+
+  /* ---------- name easter egg ---------- */
+  #name-banner .name { cursor:pointer; -webkit-user-select:none; user-select:none; pointer-events:auto; }
+  #name-egg-layer { position:fixed; inset:0; pointer-events:none; z-index:90; overflow:hidden; }
+  .egg-heart {
+    position:absolute; font-size:1.2rem; color:#e0557d; opacity:0;
+    animation-name: eggHeartFloat; animation-timing-function:ease-out; animation-fill-mode:forwards;
+  }
+  @keyframes eggHeartFloat {
+    0% { transform:translateY(0) scale(0.6); opacity:0; }
+    15% { opacity:1; }
+    100% { transform:translateY(-120px) scale(1.1); opacity:0; }
+  }
+  #name-egg-caption {
+    position:fixed; top:38%; left:50%; transform:translateX(-50%) scale(0.8); z-index:91;
+    font-family:'Caveat',cursive; font-size:clamp(1.6rem,7vw,2.3rem); color:#c2185b;
+    opacity:0; pointer-events:none; text-shadow:0 2px 10px rgba(255,255,255,0.6);
+    transition: opacity 0.4s ease, transform 0.4s ease; text-align:center; width:90%;
+  }
+  #name-egg-caption.show { opacity:1; transform:translateX(-50%) scale(1); }
+
+  /* ---------- printable letter ---------- */
+  #print-letter-wrap { display:none; }
+  @media print {
+    #app, #badge-tray, #firefly, #image-modal, #error-toast, .info-modal, #name-egg-layer, #name-egg-caption { display:none !important; }
+    #print-letter-wrap {
+      display:block !important; background:#fff; color:#2a1c1c; padding:10mm;
+      font-family:'Fraunces', serif;
+    }
+    #print-letter-wrap .print-heart { font-size:1.4rem; color:#c2185b; margin-bottom:10px; }
+    #print-letter-wrap p { font-size:13pt; line-height:1.8; margin:0 0 12px; }
+    #print-letter-wrap .print-ps { font-style:italic; color:#7a3b45; }
+    #print-letter-wrap .print-sign { font-family:'Caveat',cursive; font-size:22pt; margin-top:16px; }
+    #print-letter-wrap .print-date { font-size:10pt; color:#7a5c53; margin-top:30px; }
+  }
+
+  /* ================= BONUS SURPRISES SECTION ================= */
+  .bonus-entry-btn {
+    margin-top:0.7rem; background:linear-gradient(90deg,#5b3f6b,#7a4f6e);
+    color:#fff2e0; border:none; padding:11px 22px; border-radius:22px;
+    font-size:clamp(0.85rem, 3vw, 0.92rem); cursor:pointer; font-family:'Fraunces',serif;
+    box-shadow:0 8px 20px rgba(70,40,70,0.3);
+    -webkit-tap-highlight-color:transparent;
+  }
+  #bonus-scene {
+    background: linear-gradient(160deg, #241b3d 0%, #33264d 28%, #4a3560 55%, #6a4863 80%, #7d5468 100%);
+    color:#fdf3ea; overflow:hidden; padding:0; justify-content:flex-start;
+  }
+  #bonus-stars { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+  .bonus-star {
+    position:absolute; width:2px; height:2px; border-radius:50%; background:#fff8e8;
+    animation-name: bonusTwinkle; animation-timing-function:ease-in-out; animation-iteration-count:infinite;
+  }
+  @keyframes bonusTwinkle { 0%,100% { opacity:0.15; transform:scale(1); } 50% { opacity:0.95; transform:scale(1.6); } }
+
+  #bonus-topbar {
+    position:relative; z-index:5; width:100%;
+    display:flex; align-items:center; justify-content:space-between;
+    padding: calc(10px + env(safe-area-inset-top,0px)) 14px 8px;
+  }
+  #bonus-back {
+    background:rgba(255,250,243,0.14); border:1px solid rgba(255,250,243,0.35); color:#fdf3ea;
+    padding:6px 12px; border-radius:16px; font-size:0.78rem; cursor:pointer; font-family:'Fraunces',serif;
+  }
+  #bonus-title { font-family:'Caveat',cursive; font-size:1.35rem; color:#ffe9c8; text-align:center; flex:1; }
+  #bonus-progress { font-size:0.72rem; color:#e7d8ec; opacity:0.85; min-width:34px; text-align:right; }
+
+  #bonus-viewport {
+    position:relative; z-index:2; flex:1; width:100%;
+    display:flex; align-items:stretch; justify-content:center;
+    overflow-y:auto; overflow-x:hidden;
+    padding: 4px 4vw calc(74px + env(safe-area-inset-bottom,0px));
+  }
+  .bonus-page {
+    display:none; width:100%; max-width:520px; margin:0 auto;
+    align-items:center; justify-content:flex-start; flex-direction:column;
+  }
+  .bonus-page.active { display:flex; animation: bpFadeIn 0.5s ease; }
+  @keyframes bpFadeIn { from{ opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+  .bp-inner {
+    width:100%; background:rgba(255,250,243,0.94); color:#5c3a3a;
+    border-radius:20px; padding: 1.3rem 1.2rem 1.6rem; margin-top:6px;
+    box-shadow:0 14px 34px rgba(20,10,25,0.35);
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+  }
+  .bp-inner .bp-icon { font-size:2rem; }
+  .bp-inner h2 { font-family:'Caveat',cursive; font-size:clamp(1.5rem,6vw,1.9rem); color:#7a3b45; margin:0.1rem 0 0.1rem; }
+  .bp-inner p.bp-sub { font-size:clamp(0.78rem,2.8vw,0.88rem); color:#8a5c53; font-style:italic; margin:0 0 0.9rem; }
+
+  #bonus-nav {
+    position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%);
+    z-index:20; display:flex; align-items:center; gap:10px;
+    background:rgba(20,14,26,0.55); border:1px solid rgba(255,250,243,0.25);
+    padding:6px 10px; border-radius:22px; backdrop-filter:blur(6px);
+  }
+  .bonus-arrow {
+    width:30px; height:30px; border-radius:50%; border:none; cursor:pointer;
+    background:rgba(255,250,243,0.92); color:#7a3b45; font-size:1rem; line-height:1;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .bonus-arrow:disabled { opacity:0.35; }
+  #bonus-dots { display:flex; gap:5px; }
+  .bonus-dot { width:6px; height:6px; border-radius:50%; background:rgba(255,250,243,0.35); }
+  .bonus-dot.done { background:#ffd27a; }
+  .bonus-dot.current { background:#fff; transform:scale(1.4); }
+
+  /* ---- 1. memory timeline ---- */
+  #memory-timeline { width:100%; margin-top:0.2rem; }
+  .mem-card {
+    display:flex; gap:10px; text-align:left; padding:8px 2px 14px 2px; position:relative;
+    opacity:0; animation: memIn 0.55s ease forwards;
+  }
+  @keyframes memIn { to{opacity:1;} }
+  .mem-card .mem-dot {
+    width:10px; height:10px; border-radius:50%; background:#c2185b; margin-top:5px; flex-shrink:0; position:relative;
+  }
+  .mem-card:not(:last-child) .mem-dot::after {
+    content:''; position:absolute; top:12px; left:4px; width:2px; height:calc(100% + 18px);
+    background:linear-gradient(#c2185b, rgba(194,24,91,0.15));
+  }
+  .mem-card .mem-title { font-weight:600; color:#7a3b45; font-size:0.92rem; }
+  .mem-card .mem-desc { color:#8a5c53; font-size:0.82rem; font-style:italic; margin-top:1px; }
+  .memory-add { display:flex; gap:6px; width:100%; margin-top:0.6rem; flex-wrap:wrap; justify-content:center; }
+  .memory-add input {
+    flex:1; min-width:150px; padding:9px 12px; border-radius:16px; border:1px solid #e6cfc2;
+    font-family:'Fraunces',serif; font-size:0.85rem; color:#5c3a3a; background:#fffaf3;
+  }
+
+  /* ---- 2. wish star ---- */
+  #wishstar-sky {
+    position:relative; width:100%; height:150px; border-radius:14px; overflow:hidden;
+    background:radial-gradient(ellipse at top, #1c2b44 0%, #0d1626 100%); margin-bottom:0.8rem;
+    cursor:pointer;
+  }
+  .wishstar-bg-star { position:absolute; width:2px; height:2px; background:#fff; border-radius:50%; opacity:0.6; }
+  .shooting-star {
+    position:absolute; width:3px; height:3px; border-radius:50%;
+    background:#fff8d8; box-shadow:0 0 6px 2px rgba(255,240,180,0.9);
+    animation: shootAcross 1.1s ease-out forwards;
+  }
+  .shooting-star::before {
+    content:''; position:absolute; top:1px; right:2px; width:70px; height:1.5px;
+    background:linear-gradient(90deg, rgba(255,240,180,0.9), transparent);
+    transform-origin:right center; transform: rotate(-28deg);
+  }
+  @keyframes shootAcross {
+    0% { transform:translate(0,0); opacity:0; }
+    10% { opacity:1; }
+    100% { transform:translate(-220px, 130px); opacity:0; }
+  }
+  #wish-star-input {
+    width:100%; padding:10px 14px; border-radius:18px; border:1px solid #e6cfc2;
+    font-family:'Fraunces',serif; font-size:0.88rem; color:#5c3a3a; background:#fffaf3; margin-bottom:0.6rem;
+  }
+  #wishstar-list { width:100%; margin-top:0.8rem; text-align:left; }
+  .wish-item { font-size:0.8rem; color:#8a5c53; font-style:italic; padding:5px 0; border-bottom:1px dashed #eee0d4; }
+
+  /* ---- 3. flower book ---- */
+  .book-controls { display:flex; gap:8px; width:100%; margin-bottom:0.7rem; flex-wrap:wrap; justify-content:center; }
+  .book-controls input, .book-controls select {
+    padding:8px 12px; border-radius:14px; border:1px solid #e6cfc2; font-family:'Fraunces',serif;
+    font-size:0.82rem; color:#5c3a3a; background:#fffaf3;
+  }
+  #book-stage { width:100%; perspective:1200px; min-height:180px; display:flex; align-items:center; justify-content:center; }
+  #book-page {
+    width:100%; max-width:280px; background:#fffaf3; border:1px solid #ecd5c5; border-radius:14px;
+    padding:1.2rem 1rem; box-shadow:0 10px 24px rgba(120,70,60,0.18);
+    transform-style:preserve-3d; animation: bookFlip 0.55s ease;
+  }
+  @keyframes bookFlip { 0%{ transform:rotateY(85deg); opacity:0.2;} 100%{ transform:rotateY(0deg); opacity:1;} }
+  #book-page .bk-emoji { font-size:2.4rem; }
+  #book-page .bk-name { font-family:'Caveat',cursive; font-size:1.6rem; color:#7a3b45; margin-top:2px; }
+  #book-page .bk-cat { font-size:0.66rem; text-transform:uppercase; letter-spacing:1px; color:#a15b6a; opacity:0.8; margin-top:2px; }
+  #book-page .bk-meaning { font-size:0.85rem; color:#5c3a3a; margin-top:8px; line-height:1.5; }
+  .book-nav { display:flex; gap:14px; align-items:center; margin-top:0.8rem; }
+  .book-nav span { font-size:0.75rem; color:#8a5c53; }
+
+  /* ---- 4. butterflies ---- */
+  #butterfly-stage {
+    position:relative; width:100%; height:220px; border-radius:14px; overflow:hidden;
+    background:linear-gradient(180deg,#cfe9e2,#eaf4d8); margin-bottom:0.4rem;
+  }
+  .flit {
+    position:absolute; width:26px; cursor:pointer; z-index:2;
+  }
+  .flit svg { width:100%; height:auto; display:block; }
+  .flit-loop { animation: flitLoop 7s linear infinite; }
+  .flit-zigzag { animation: flitZigzag 5.5s ease-in-out infinite; }
+  .flit-wave { animation: flitWave 6.5s ease-in-out infinite; }
+  .flit-dash { animation: flitDash 3.8s ease-in-out infinite; }
+  @keyframes flitLoop {
+    0% { transform:translate(6%,70%); } 25%{ transform:translate(70%,20%);} 50%{ transform:translate(85%,75%);}
+    75%{ transform:translate(30%,85%);} 100%{ transform:translate(6%,70%);}
+  }
+  @keyframes flitZigzag {
+    0%,100% { transform:translate(8%,20%);} 20%{ transform:translate(40%,55%);} 40%{ transform:translate(15%,75%);}
+    60%{ transform:translate(60%,40%);} 80%{ transform:translate(75%,15%);}
+  }
+  @keyframes flitWave {
+    0%,100% { transform:translate(80%,30%);} 33%{ transform:translate(50%,65%);} 66%{ transform:translate(20%,20%);}
+  }
+  @keyframes flitDash {
+    0%,100% { transform:translate(15%,80%);} 50%{ transform:translate(65%,25%);}
+  }
+  .flit-bubble {
+    position:absolute; background:#fffaf3; border:1px solid #e6cfc2; border-radius:12px;
+    padding:6px 10px; font-size:0.72rem; color:#5c3a3a; max-width:140px; z-index:5;
+    box-shadow:0 4px 12px rgba(0,0,0,0.15); animation:bubbleFade 2.6s ease forwards;
+  }
+  #butterfly-hint { font-size:0.75rem; color:#8a5c53; font-style:italic; }
+
+  /* ---- 5. rain & rainbow ---- */
+  #rain-stage {
+    position:relative; width:100%; height:220px; border-radius:14px; overflow:hidden;
+    background:linear-gradient(180deg,#8fb3c9,#cfe9e2); margin-bottom:0.7rem;
+  }
+  .raindrop {
+    position:absolute; top:-8%; width:2px; height:16px; border-radius:2px;
+    background:linear-gradient(#fff,rgba(255,255,255,0.2));
+    animation-name: rainFall; animation-timing-function:linear;
+  }
+  @keyframes rainFall { to { transform:translateY(240px); } }
+  #rain-flowers { position:absolute; bottom:8px; width:100%; text-align:center; font-size:1.5rem; letter-spacing:6px; }
+  #rain-flowers.sparkling span { animation: petalSparkle 1s ease-in-out infinite; }
+  @keyframes petalSparkle {
+    0%,100% { filter:drop-shadow(0 0 0 rgba(255,240,180,0)); }
+    50% { filter:drop-shadow(0 0 8px rgba(255,240,180,0.95)); }
+  }
+  #rainbow-layer { position:absolute; inset:0; opacity:0; transition:opacity 1.4s ease; pointer-events:none; }
+  #rainbow-layer.show { opacity:1; }
+
+  /* ---- 6. around the world ---- */
+  #world-tabs { display:flex; gap:8px; margin-bottom:0.8rem; }
+  #world-tabs button {
+    font-size:1.5rem; background:#fffaf3; border:1px solid #e6cfc2; border-radius:14px;
+    padding:6px 10px; cursor:pointer;
+  }
+  #world-tabs button.active { background:#f6ddc9; box-shadow:0 0 0 2px #c2185b inset; }
+  #world-stage {
+    width:100%; height:180px; border-radius:14px; overflow:hidden; position:relative;
+    animation: worldFade 0.6s ease;
+  }
+  @keyframes worldFade { from{opacity:0;} to{opacity:1;} }
+  #world-caption { font-size:0.85rem; color:#8a5c53; font-style:italic; margin-top:0.6rem; }
+
+  /* ---- 7. paper crane ---- */
+  #crane-stage {
+    width:100%; height:170px; display:flex; align-items:center; justify-content:center;
+    position:relative; margin-bottom:0.6rem;
+  }
+  #paper-crane { width:90px; cursor:pointer; animation: craneFlyIn 1.4s ease forwards; }
+  #paper-crane svg { width:100%; height:auto; display:block; }
+  @keyframes craneFlyIn {
+    0% { transform:translate(-60vw,-20px) rotate(-10deg); opacity:0; }
+    100% { transform:translate(0,0) rotate(0deg); opacity:1; }
+  }
+  #paper-crane.unfolded { animation: craneUnfold 0.6s ease forwards; }
+  @keyframes craneUnfold { 0%{transform:scale(1) rotate(0);} 50%{transform:scale(1.18) rotate(-6deg);} 100%{transform:scale(1) rotate(0);} }
+  #crane-message {
+    background:#fffaf3; border:1px solid #ecd5c5; border-radius:14px; padding:0.9rem 1.1rem;
+    font-size:0.88rem; color:#5c3a3a; line-height:1.6; min-height:20px; font-style:italic;
+    display:none; animation: fadeUp 0.6s ease forwards;
+  }
+  #crane-message.show { display:block; }
+
+  /* ---- 8. ultimate secret ---- */
+  #ultimate-locked { display:flex; flex-direction:column; align-items:center; }
+  #ultimate-progress-text { font-size:0.82rem; color:#8a5c53; margin-top:0.4rem; }
+  #ultimate-unlocked { position:relative; width:100%; }
+  #ultimate-fireflies { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  #golden-bloom { font-size:3.6rem; animation: goldenBloomPop 1.4s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes goldenBloomPop {
+    0% { transform:scale(0) rotate(-30deg); filter:drop-shadow(0 0 0 rgba(255,220,120,0)); }
+    60% { transform:scale(1.25) rotate(8deg); filter:drop-shadow(0 0 24px rgba(255,220,120,0.9)); }
+    100% { transform:scale(1) rotate(0deg); filter:drop-shadow(0 0 14px rgba(255,220,120,0.7)); }
+  }
+  #ultimate-final-message { font-size:0.92rem; line-height:1.7; color:#5c3a3a; margin-top:0.6rem; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="badge-tray" onclick="openBadgeModal()" title="tap to see your badges, Sara">
+    <span class="badge-icon">🏅</span><span id="badge-count">0/4</span>
+  </div>
+  <div id="name-egg-layer"></div>
+  <div id="name-egg-caption"></div>
+
+  <!-- SCENE 1 -->
+  <section class="scene active" id="question-scene">
+    <div id="petal-field"></div>
+    <div class="content">
+      <h1>Sara, what's your favorite flower?</h1>
+      <p class="sub">pick one, and watch it come to life &mdash; just for you</p>
+      <div class="mini-divider"><span class="line"></span><span class="heart">&#10084;</span><span class="line"></span></div>
+      <div class="flower-grid" id="flower-grid"></div>
+    </div>
+  </section>
+
+  <!-- SCENE 2 -->
+  <section class="scene" id="garden-scene">
+    <div id="sky-layer"></div>
+    <div id="ground"></div>
+    <div id="name-banner">
+      <div class="hello">a little garden for</div>
+      <div class="name" id="sara-name" title="press and hold me"
+        onpointerdown="nameHoldStart(event)" onpointerup="nameHoldEnd(event)" onpointerleave="nameHoldEnd(event)">Sara</div>
+    </div>
+    <div id="instruction">tap anywhere in the garden to grow a flower</div>
+    <div id="why-flower-banner" onclick="this.classList.remove('show')" title="tap to dismiss">
+      <div class="wf-label" id="why-flower-label">why this one, Sara</div>
+      <div class="wf-text" id="why-flower-text"></div>
+    </div>
+    <div id="wish-trigger" onclick="makeWish(event)" title="blow into your mic, or just tap">
+      <span class="wish-emoji">🌬️🌼</span>
+      <span>make a wish</span>
+    </div>
+    <div id="envelope-trigger" onclick="goToBouquet(event)">
+      <svg width="46" height="34" viewBox="0 0 46 34"><path d="M2,4 L23,20 L44,4 Z" fill="#fff8f0" stroke="#c98f7d" stroke-width="1.5"/><rect x="2" y="4" width="42" height="26" fill="#fff8f0" stroke="#c98f7d" stroke-width="1.5"/></svg>
+      <span>something for you, Sara</span>
+    </div>
+  </section>
+
+  <!-- SCENE 3 -->
+  <section class="scene" id="bouquet-scene">
+    <div id="envelope-wrap">
+      <svg width="140" height="110" viewBox="0 0 100 80">
+        <rect x="5" y="15" width="90" height="60" rx="4" fill="#fdf1e4" stroke="#c98f7d" stroke-width="2"/>
+        <path d="M5,15 L50,50 L95,15" fill="none" stroke="#c98f7d" stroke-width="2"/>
+        <g class="flap">
+          <path d="M5,15 L50,50 L95,15 L95,15 L50,45 L5,15 Z" fill="#f6ddc9" stroke="#c98f7d" stroke-width="2"/>
+        </g>
+      </svg>
+      <div id="wax-seal" onclick="tapWaxSeal(event)">
+        <svg viewBox="0 0 60 60">
+          <circle cx="30" cy="30" r="27" fill="#8f1a34"/>
+          <circle cx="30" cy="30" r="27" fill="none" stroke="#6e1226" stroke-width="1.5" opacity="0.6"/>
+          <path d="M30,20 C24,11 11,15 11,26 C11,35 21,41 30,48 C39,41 49,35 49,26 C49,15 36,11 30,20 Z" fill="#c2385a"/>
+        </svg>
+      </div>
+      <p class="seal-hint">a little love letter has arrived, Sara &mdash; tap the seal to open</p>
+    </div>
+    <div id="letter-card"></div>
+    <div id="bouquet-reveal">
+      <div id="bouquet-holder"></div>
+      <div id="bouquet-caption">for Sara</div>
+      <div id="bouquet-sub">grown by you, gathered with love</div>
+      <div id="bouquet-date"></div>
+      <div class="bouquet-actions">
+        <button class="keep-btn" onclick="rereadLetter()">reread the letter</button>
+        <button class="keep-btn" onclick="downloadBouquetPNG()">keep this bouquet</button>
+        <button class="keep-btn" onclick="generatePostcardPNG()" title="the postcard includes a scan-back code">turn it into a postcard</button>
+        <button class="keep-btn" onclick="openFieldGuide()" title="see every flower you've grown, with its meaning">open field guide</button>
+      </div>
+      <p style="font-size:0.72rem;color:#a15b6a;font-style:italic;margin:0.4rem 0 0;text-align:center;">the postcard includes a little code that leads back to this garden</p>
+      <div id="sticker-section">
+        <button class="keep-btn" onclick="unlockStickers()">peel your sticker sheet</button>
+        <div id="sticker-sheet"></div>
+      </div>
+      <button class="bonus-entry-btn" onclick="openBonusScene()">✨ discover 8 more surprises</button>
+      <button class="again-btn" onclick="resetAll()">start over</button>
+    </div>
+  </section>
+
+  <!-- SCENE 4: hidden garden (unlocked by the firefly) -->
+  <section class="scene" id="secret-scene">
+    <div id="secret-fireflies"></div>
+    <div class="content">
+      <h2>you found the hidden garden</h2>
+      <p id="secret-message"></p>
+      <button class="again-btn" onclick="resetAll()">back to the beginning</button>
+    </div>
+  </section>
+
+  <!-- SCENE 5: bonus surprises -->
+  <section class="scene" id="bonus-scene">
+    <div id="bonus-stars"></div>
+    <div id="bonus-topbar">
+      <button id="bonus-back" onclick="closeBonusScene()">← garden</button>
+      <div id="bonus-title"></div>
+      <div id="bonus-progress"></div>
+    </div>
+    <div id="bonus-viewport">
+
+      <!-- 1. memory timeline -->
+      <div class="bonus-page" data-key="memory">
+        <div class="bp-inner">
+          <div class="bp-icon">💌</div>
+          <h2>Memory Timeline</h2>
+          <p class="bp-sub">little moments, lined up in order</p>
+          <div id="memory-timeline"></div>
+          <div class="memory-add">
+            <input id="memory-input" maxlength="90" placeholder="add a memory of your own...">
+            <button class="keep-btn" onclick="addMemory()">add to timeline</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. make a wish star -->
+      <div class="bonus-page" data-key="wish">
+        <div class="bp-inner">
+          <div class="bp-icon">🌠</div>
+          <h2>Make a Wish</h2>
+          <p class="bp-sub">tap the night sky and send it up</p>
+          <div id="wishstar-sky" onclick="launchWishStar(event)"></div>
+          <input id="wish-star-input" maxlength="70" placeholder="whisper your wish here...">
+          <button class="keep-btn" onclick="launchWishStar()">send it up ✨</button>
+          <div id="wishstar-list"></div>
+        </div>
+      </div>
+
+      <!-- 3. flower language book -->
+      <div class="bonus-page" data-key="book">
+        <div class="bp-inner">
+          <div class="bp-icon">🌸</div>
+          <h2>Flower Language Book</h2>
+          <p class="bp-sub">every flower is quietly saying something</p>
+          <div class="book-controls">
+            <input id="book-search" placeholder="search a flower..." oninput="filterBook()">
+            <select id="book-category" onchange="filterBook()">
+              <option value="">all meanings</option>
+              <option value="love">love</option>
+              <option value="joy">joy</option>
+              <option value="friendship">friendship</option>
+              <option value="purity">purity</option>
+              <option value="calm">calm</option>
+            </select>
+          </div>
+          <div id="book-stage"><div id="book-page"></div></div>
+          <div class="book-nav">
+            <button class="bonus-arrow" onclick="turnBook(-1)">‹</button>
+            <span id="book-count"></span>
+            <button class="bonus-arrow" onclick="turnBook(1)">›</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. butterfly personalities -->
+      <div class="bonus-page" data-key="butterfly">
+        <div class="bp-inner">
+          <div class="bp-icon">🦋</div>
+          <h2>Butterfly Personalities</h2>
+          <p class="bp-sub">tap one to see what it has to say</p>
+          <div id="butterfly-stage"></div>
+          <p id="butterfly-hint">each one flies a little differently, and talks a little differently too</p>
+        </div>
+      </div>
+
+      <!-- 5. rain & rainbow -->
+      <div class="bonus-page" data-key="rain">
+        <div class="bp-inner">
+          <div class="bp-icon">🌈</div>
+          <h2>Rain &amp; Rainbow</h2>
+          <p class="bp-sub">tap below to let it rain for a moment</p>
+          <div id="rain-stage">
+            <div id="rain-layer"></div>
+            <div id="rainbow-layer"></div>
+            <div id="rain-flowers"><span>🌷</span><span>🌼</span><span>🌻</span><span>🌹</span></div>
+          </div>
+          <button class="keep-btn" onclick="startRain()">let it rain</button>
+        </div>
+      </div>
+
+      <!-- 6. around the world garden -->
+      <div class="bonus-page" data-key="world">
+        <div class="bp-inner">
+          <div class="bp-icon">🌍</div>
+          <h2>Around the World</h2>
+          <p class="bp-sub">tap a flag to visit a different garden</p>
+          <div id="world-tabs">
+            <button onclick="setWorldTheme('jp')" data-w="jp">🇯🇵</button>
+            <button onclick="setWorldTheme('gb')" data-w="gb">🇬🇧</button>
+            <button onclick="setWorldTheme('fr')" data-w="fr">🇫🇷</button>
+            <button onclick="setWorldTheme('nl')" data-w="nl">🇳🇱</button>
+          </div>
+          <div id="world-stage"></div>
+          <div id="world-caption"></div>
+        </div>
+      </div>
+
+      <!-- 7. paper crane messenger -->
+      <div class="bonus-page" data-key="crane">
+        <div class="bp-inner">
+          <div class="bp-icon">🕊️</div>
+          <h2>Paper Crane Messenger</h2>
+          <p class="bp-sub">tap the crane to unfold its message</p>
+          <div id="crane-stage"></div>
+          <div id="crane-message"></div>
+        </div>
+      </div>
+
+      <!-- 8. ultimate secret ending -->
+      <div class="bonus-page" data-key="secret">
+        <div class="bp-inner">
+          <div id="ultimate-locked">
+            <div class="bp-icon">👑</div>
+            <h2>???</h2>
+            <p class="bp-sub">this page is still wrapped in mystery</p>
+            <p id="ultimate-progress-text"></p>
+          </div>
+          <div id="ultimate-unlocked" style="display:none">
+            <div id="ultimate-fireflies"></div>
+            <div id="golden-bloom">🌟🌼🌟</div>
+            <h2>you found everything, Sara</h2>
+            <p id="ultimate-final-message"></p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div id="bonus-nav">
+      <button class="bonus-arrow" id="bonus-prev" onclick="bonusNav(-1)">‹</button>
+      <div id="bonus-dots"></div>
+      <button class="bonus-arrow" id="bonus-next" onclick="bonusNav(1)">›</button>
+    </div>
+  </section>
+
+  <div id="firefly" onclick="tapFirefly(event)"></div>
+
+  <div id="image-modal" onclick="if(event.target.id==='image-modal') closeImageModal()">
+    <div id="image-modal-inner">
+      <img id="image-modal-img" alt="your keepsake image">
+      <p class="modal-hint">tap and hold the image to save it &mdash; or use the download link below</p>
+      <div id="image-modal-actions">
+        <a id="image-modal-download" class="keep-btn" download="keepsake.png">download image</a>
+        <button class="keep-btn" onclick="closeImageModal()">close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="badge-modal" class="info-modal" onclick="if(event.target.id==='badge-modal') closeBadgeModal()">
+    <div class="info-modal-inner">
+      <h3>your badges, Sara</h3>
+      <div class="badge-list" id="badge-list"></div>
+      <button class="keep-btn info-modal-close" onclick="closeBadgeModal()">close</button>
+    </div>
+  </div>
+
+  <div id="field-guide-modal" class="info-modal" onclick="if(event.target.id==='field-guide-modal') closeFieldGuide()">
+    <div class="info-modal-inner">
+      <h3>field guide</h3>
+      <div id="field-guide-list"></div>
+      <button class="keep-btn info-modal-close" onclick="closeFieldGuide()">close</button>
+    </div>
+  </div>
+
+  <div id="error-toast"></div>
+
+</div>
+
+<div id="print-letter-wrap"></div>
+
+<script>
+const FLOWER_TYPES = [
+  { key:'rose', label:'Rose' },
+  { key:'lily', label:'Lily' },
+  { key:'tulip', label:'Tulip' },
+  { key:'sunflower', label:'Sunflower' },
+  { key:'daisy', label:'Daisy' },
+  { key:'orchid', label:'Orchid', special:true }
+];
+
+/* ---------- why this flower, Sara ---------- */
+const WHY_FLOWER = {
+  rose: "roses, because like you, they're the one everyone recognizes as love at first glance \u2014 no explaining needed.",
+  lily: "lilies, because you carry a calm that makes every room feel a little softer, just like you do.",
+  tulip: "tulips, because you turn ordinary days into the first warm morning of spring, every single time.",
+  sunflower: "sunflowers, because you're the warmest, brightest part of most of my days.",
+  daisy: "daisies, because loving you has always felt simple, honest, and completely sure.",
+  orchid: "orchids, because there's genuinely no one else quite like you, Sara."
+};
+
+/* ---------- flower meanings, for the field guide ---------- */
+const FLOWER_MEANING = {
+  rose: "classic, timeless love that never really goes out of style.",
+  lily: "gentle purity and quiet, steady calm.",
+  tulip: "renewal \u2014 the feeling of a fresh start, every spring.",
+  sunflower: "warmth, loyalty, and always turning toward the light.",
+  daisy: "simple honesty and easy, uncomplicated joy.",
+  orchid: "rare beauty and quiet strength."
+};
+
+/* ---------- badges / milestones ---------- */
+const BADGE_DEFS = [
+  { key:'green_thumb', icon:'\ud83c\udf3f', label:'planted 20 flowers' },
+  { key:'hidden_garden', icon:'\u2728', label:'found the hidden garden' },
+  { key:'rare_bloom', icon:'\ud83d\udd2e', label:'picked the rare flower' },
+  { key:'wish_maker', icon:'\ud83c\udf2c\ufe0f', label:'made a wish' },
+  { key:'bonus_explorer', icon:'\ud83d\udc51', label:'found every hidden surprise' }
+];
+const BADGES_KEY = 'sara_badges_v1';
+let earnedBadges = [];
+
+function loadBadges(){
+  try { earnedBadges = JSON.parse(localStorage.getItem(BADGES_KEY) || '[]'); } catch(e){ earnedBadges = []; }
+  updateBadgeCount();
+}
+function saveBadges(){
+  try { localStorage.setItem(BADGES_KEY, JSON.stringify(earnedBadges)); } catch(e){}
+}
+function updateBadgeCount(){
+  const el = document.getElementById('badge-count');
+  if (el) el.textContent = earnedBadges.length + '/' + BADGE_DEFS.length;
+}
+function awardBadge(key){
+  if (earnedBadges.includes(key)) return;
+  earnedBadges.push(key);
+  saveBadges();
+  updateBadgeCount();
+  const def = BADGE_DEFS.find(b=>b.key===key);
+  const tray = document.getElementById('badge-tray');
+  if (tray){ tray.classList.remove('pulse'); void tray.offsetWidth; tray.classList.add('pulse'); }
+  if (def) showErrorToast('badge unlocked: ' + def.icon + ' ' + def.label);
+}
+function openBadgeModal(){
+  const list = document.getElementById('badge-list');
+  list.innerHTML = BADGE_DEFS.map(b=>{
+    const got = earnedBadges.includes(b.key);
+    return `<div class="badge-item${got?'':' locked'}"><div class="b-icon">${got?b.icon:'\u2754'}</div><div class="b-label">${got?b.label:'still hidden'}</div></div>`;
+  }).join('');
+  document.getElementById('badge-modal').classList.add('show');
+}
+function closeBadgeModal(){ document.getElementById('badge-modal').classList.remove('show'); }
+
+/* ---------- flower field guide (flowers grown so far) ---------- */
+const GROWN_KEY = 'sara_grown_flowers_v1';
+let grownFlowers = [];
+function loadGrownFlowers(){
+  try { grownFlowers = JSON.parse(localStorage.getItem(GROWN_KEY) || '[]'); } catch(e){ grownFlowers = []; }
+}
+function recordGrownFlower(key){
+  if (!grownFlowers.includes(key)){
+    grownFlowers.push(key);
+    try { localStorage.setItem(GROWN_KEY, JSON.stringify(grownFlowers)); } catch(e){}
+  }
+}
+function openFieldGuide(){
+  const list = document.getElementById('field-guide-list');
+  if (grownFlowers.length === 0){
+    list.innerHTML = `<p style="text-align:center;color:#8a5c53;font-style:italic;">grow your first flower to start filling this in, Sara.</p>`;
+  } else {
+    list.innerHTML = grownFlowers.map(key=>{
+      const label = (FLOWER_TYPES.find(f=>f.key===key)||{label:key}).label;
+      return `<div class="field-guide-entry">${buildFlowerSVG(key)}<div><div class="fg-name">${label}</div><div class="fg-meaning">${FLOWER_MEANING[key]||''}</div></div></div>`;
+    }).join('');
+  }
+  document.getElementById('field-guide-modal').classList.add('show');
+}
+function closeFieldGuide(){ document.getElementById('field-guide-modal').classList.remove('show'); }
+
+/* ---------- rare "blooms twice" ending ---------- */
+const SPECIAL_KEY = 'orchid';
+const RARE_STORAGE_KEY = 'sara_rare_bloom_used_v1';
+let isRareEnding = false;
+const RARE_LETTER = {
+  body: [
+    "My Sara,",
+    "This one only happens once &mdash; a flower that blooms just twice in a lifetime, and you happened to choose it.",
+    "So here's the rarer version of everything: a bouquet in a colour that doesn't usually show up here, and a few words I only get to say this one time.",
+    "Whatever happens after this, know that this exact moment &mdash; this exact version of us &mdash; only ever existed right here."
+  ],
+  ps: "P.S. &mdash; this page will never show you this again. Some things are only meant to happen once.",
+  sign: "yours, in this one rare moment"
+};
+
+/* ---------- wax seal ---------- */
+let sealMelted = false;
+
+/* ---------- firefly / hidden garden ---------- */
+let fireflyTaps = 0;
+let fireflyTimer = null;
+let fireflyRemoveTimer = null;
+let secretUnlocked = false;
+
+/* ---------- sticker sheet ---------- */
+const STICKER_SET = ['rose','tulip','daisy','sunflower'];
+
+const NOTES = [
+  "you're my favorite thought today",
+  "every bloom here is secretly about you",
+  "my heart just did a little happy dance",
+  "you make ordinary days feel lucky",
+  "still thinking about your smile",
+  "this one grew a little taller, showing off for you",
+  "consider this my heart, planted and growing",
+  "you're the prettiest thing in this garden",
+  "every petal is a tiny thank-you for being you",
+  "some hearts just make everything bloom faster",
+  "I keep finding new reasons to adore you",
+  "quiet moments feel bigger when they're with you"
+];
+
+let uidCounter = 0;
+let chosenFlower = 'rose';
+let plantedCount = 0;
+let messageDeck = [];
+let nameHintShown = false;
+
+const CONE_TOP_Y = 232;
+const STEM_SLOTS = [
+  { cx:150, cy:CONE_TOP_Y-6,  r:0,   s:0.95, leaves:false }, // back center, peeking highest
+  { cx:120, cy:CONE_TOP_Y+2,  r:-22, s:0.82, leaves:false },
+  { cx:180, cy:CONE_TOP_Y+2,  r:22,  s:0.82, leaves:false },
+  { cx:132, cy:CONE_TOP_Y+9,  r:-11, s:0.98, leaves:false },
+  { cx:168, cy:CONE_TOP_Y+9,  r:11,  s:0.98, leaves:false },
+  { cx:141, cy:CONE_TOP_Y+15, r:-4,  s:1.08, leaves:false },
+  { cx:159, cy:CONE_TOP_Y+15, r:4,   s:1.08, leaves:false },
+  { cx:150, cy:CONE_TOP_Y+19, r:0,   s:1.22, leaves:true  }  // front center, biggest, only stem with visible leaves
+];
+const SHOW_TRIGGER_AT = 3;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function stemAndLeaves(withLeaves){
+  const stem = `<path d="M50,138 Q44,95 50,62" stroke="#4c8c4c" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  if (withLeaves === false) return stem;
+  return stem + `
+    <path d="M49,108 Q30,100 22,116 Q38,122 49,112 Z" fill="#5a9a56"/>
+    <path d="M52,120 Q70,114 78,128 Q62,134 52,124 Z" fill="#4f8f4c"/>
+  `;
+}
+
+const BUTTERFLY_COLORS = ['#f2a65a','#e0557d','#8a6fd1','#5eb3d6','#f2d34a'];
+
+function buildButterflySVG(){
+  const id = 'b' + (uidCounter++);
+  const c = BUTTERFLY_COLORS[Math.floor(Math.random()*BUTTERFLY_COLORS.length)];
+  return `<svg width="30" height="24" viewBox="0 0 30 24">
+    <defs><radialGradient id="wg${id}" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="${c}"/><stop offset="100%" stop-color="${c}"/>
+    </radialGradient></defs>
+    <g class="wing-l"><path d="M15,12 C4,2 -3,8 2,16 C6,22 15,19 15,12 Z" fill="url(#wg${id})" opacity="0.92"/></g>
+    <g class="wing-r"><path d="M15,12 C26,2 33,8 28,16 C24,22 15,19 15,12 Z" fill="url(#wg${id})" opacity="0.92"/></g>
+    <line x1="15" y1="6" x2="15" y2="19" stroke="#3a2a1a" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function buildFlowerParts(type, withLeaves){
+  const id = 'f' + (uidCounter++);
+  const cx = 50, cy = 46;
+  let defs = '', bloom = '';
+
+  if (type === 'rose'){
+    defs = `<radialGradient id="g${id}a" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stop-color="#f28aa1"/><stop offset="60%" stop-color="#dd5776"/>
+              <stop offset="100%" stop-color="#a83252"/></radialGradient>`;
+    let petals = '';
+    for (let i=0;i<6;i++){
+      const a = i*60;
+      petals += `<g transform="rotate(${a} ${cx} ${cy})"><path d="M${cx},${cy} C${cx-13},${cy-8} ${cx-11},${cy-24} ${cx},${cy-27} C${cx+11},${cy-24} ${cx+13},${cy-8} ${cx},${cy} Z" fill="url(#g${id}a)" opacity="0.95"/></g>`;
+    }
+    let inner = '';
+    for (let i=0;i<5;i++){
+      const a = i*72+30;
+      inner += `<g transform="rotate(${a} ${cx} ${cy})"><path d="M${cx},${cy} C${cx-8},${cy-5} ${cx-6},${cy-14} ${cx},${cy-16} C${cx+6},${cy-14} ${cx+8},${cy-5} ${cx},${cy} Z" fill="#c23f5f"/></g>`;
+    }
+    bloom = petals + inner + `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#7c2740"/>`;
+
+  } else if (type === 'lily'){
+    defs = `<linearGradient id="g${id}a" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#f6dce6"/><stop offset="100%" stop-color="#ffffff"/></linearGradient>`;
+    let petals = '';
+    for (let i=0;i<6;i++){
+      const a = i*60;
+      petals += `<g transform="rotate(${a} ${cx} ${cy})">
+        <path d="M${cx},${cy} C${cx-9},${cy-14} ${cx-5},${cy-30} ${cx},${cy-33} C${cx+5},${cy-30} ${cx+9},${cy-14} ${cx},${cy} Z" fill="url(#g${id}a)" stroke="#e7a9c2" stroke-width="0.6"/>
+        <ellipse cx="${cx}" cy="${cy-20}" rx="1.6" ry="4" fill="#d8709a" opacity="0.7"/>
+      </g>`;
+    }
+    let stamens = '';
+    for (let i=0;i<6;i++){
+      const a = i*60+30;
+      stamens += `<g transform="rotate(${a} ${cx} ${cy})"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-13}" stroke="#e4b84a" stroke-width="1"/><ellipse cx="${cx}" cy="${cy-13}" rx="1.6" ry="2.4" fill="#c9932a"/></g>`;
+    }
+    bloom = petals + stamens;
+
+  } else if (type === 'tulip'){
+    defs = `<linearGradient id="g${id}a" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#e23b3b"/><stop offset="100%" stop-color="#f6934a"/></linearGradient>`;
+    let back = '';
+    [-24,24].forEach(a=>{
+      back += `<g transform="rotate(${a} ${cx} ${cy})"><path d="M${cx},${cy} C${cx-11},${cy-10} ${cx-9},${cy-28} ${cx},${cy-30} C${cx+9},${cy-28} ${cx+11},${cy-10} ${cx},${cy} Z" fill="url(#g${id}a)" opacity="0.85"/></g>`;
+    });
+    let front = '';
+    [-11,0,11].forEach(a=>{
+      front += `<g transform="rotate(${a} ${cx} ${cy})"><path d="M${cx},${cy} C${cx-10},${cy-9} ${cx-8},${cy-30} ${cx},${cy-33} C${cx+8},${cy-30} ${cx+10},${cy-9} ${cx},${cy} Z" fill="url(#g${id}a)"/></g>`;
+    });
+    bloom = back + front;
+
+  } else if (type === 'sunflower'){
+    defs = `<radialGradient id="g${id}a" cx="50%" cy="45%" r="60%">
+              <stop offset="0%" stop-color="#5b3a1e"/><stop offset="100%" stop-color="#3c2612"/></radialGradient>`;
+    let petals = '';
+    for (let i=0;i<14;i++){
+      const a = i*(360/14);
+      petals += `<g transform="rotate(${a} ${cx} ${cy})"><path d="M${cx},${cy-6} C${cx-5},${cy-14} ${cx-4},${cy-27} ${cx},${cy-30} C${cx+4},${cy-27} ${cx+5},${cy-14} ${cx},${cy-6} Z" fill="#f4b93d"/></g>`;
+    }
+    let seeds = '';
+    for (let i=0;i<24;i++){
+      const a = (i*137.5)%360;
+      const r = 1 + (i%6)*1.4;
+      const rx = cx + r*Math.cos(a*Math.PI/180);
+      const ry = cy + r*Math.sin(a*Math.PI/180);
+      seeds += `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="0.8" fill="#2a1a0d"/>`;
+    }
+    bloom = petals + `<circle cx="${cx}" cy="${cy}" r="9" fill="url(#g${id}a)"/>` + seeds;
+
+  } else if (type === 'daisy'){
+    let petals = '';
+    for (let i=0;i<13;i++){
+      const a = i*(360/13);
+      petals += `<g transform="rotate(${a} ${cx} ${cy})"><path d="M${cx},${cy-4} C${cx-3},${cy-11} ${cx-2.5},${cy-22} ${cx},${cy-24} C${cx+2.5},${cy-22} ${cx+3},${cy-11} ${cx},${cy-4} Z" fill="#ffffff" stroke="#e7e2d4" stroke-width="0.4"/></g>`;
+    }
+    bloom = petals + `<circle cx="${cx}" cy="${cy}" r="6.5" fill="#f2c134"/>`;
+
+  } else { // orchid
+    defs = `<radialGradient id="g${id}a" cx="40%" cy="30%" r="80%">
+              <stop offset="0%" stop-color="#e2a6e0"/><stop offset="100%" stop-color="#9c4fae"/></radialGradient>`;
+    let petals = '';
+    [ -35,0,35 ].forEach(a=>{
+      petals += `<g transform="rotate(${a} ${cx} ${cy-4})"><path d="M${cx},${cy-4} C${cx-9},${cy-12} ${cx-6},${cy-26} ${cx},${cy-28} C${cx+6},${cy-26} ${cx+9},${cy-12} ${cx},${cy-4} Z" fill="url(#g${id}a)"/></g>`;
+    });
+    [ -55,55 ].forEach(a=>{
+      petals += `<g transform="rotate(${a} ${cx} ${cy})"><path d="M${cx},${cy} C${cx-12},${cy-4} ${cx-14},${cy-16} ${cx-6},${cy-18} C${cx},${cy-16} ${cx-2},${cy-6} ${cx},${cy} Z" fill="url(#g${id}a)" opacity="0.9"/></g>`;
+    });
+    const lab = `<path d="M${cx},${cy} C${cx-7},${cy+4} ${cx-6},${cy+13} ${cx},${cy+15} C${cx+6},${cy+13} ${cx+7},${cy+4} ${cx},${cy} Z" fill="#fbe9fb"/>`;
+    let speck = '';
+    for (let i=0;i<7;i++){
+      speck += `<circle cx="${cx-4+ (i%4)*2.5}" cy="${cy+5+Math.floor(i/4)*4}" r="0.6" fill="#b25fc4"/>`;
+    }
+    bloom = petals + lab + speck + `<circle cx="${cx}" cy="${cy}" r="2" fill="#7a3690"/>`;
+  }
+
+  return { defs, content: stemAndLeaves(withLeaves) + bloom };
+}
+
+function buildFlowerSVG(type){
+  const { defs, content } = buildFlowerParts(type);
+  return `<svg width="90" height="150" viewBox="0 0 100 150">
+    <defs>${defs}</defs>
+    ${content}
+  </svg>`;
+}
+
+function populateChoices(){
+  const grid = document.getElementById('flower-grid');
+  grid.innerHTML = '';
+  FLOWER_TYPES.forEach((f,i)=>{
+    const div = document.createElement('div');
+    div.className = 'flower-choice' + (f.special ? ' special-choice' : '');
+    div.style.animationDelay = (i*0.08) + 's';
+    div.innerHTML = buildFlowerSVG(f.key) + `<span>${f.label}</span>`;
+    div.onclick = () => chooseFlower(f.key);
+    grid.appendChild(div);
+  });
+}
+
+function initPetals(){
+  const field = document.getElementById('petal-field');
+  field.innerHTML = '';
+  const hues = ['#f0a8c2','#f5c6a3','#e6b8e8','#f7d1de'];
+  for (let i=0;i<14;i++){
+    const p = document.createElement('div');
+    p.className = 'petal';
+    const size = 8 + Math.random()*10;
+    const left = Math.random()*100;
+    const dur = 9 + Math.random()*9;
+    const delay = -Math.random()*dur;
+    const drift = (Math.random()*60-30).toFixed(0) + 'px';
+    const color = hues[Math.floor(Math.random()*hues.length)];
+    p.style.left = left + '%';
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.background = `radial-gradient(circle at 30% 30%, #fff, ${color} 70%)`;
+    p.style.animationDuration = dur + 's';
+    p.style.animationDelay = delay + 's';
+    p.style.setProperty('--drift', drift);
+    field.appendChild(p);
+  }
+}
+
+const LETTERS = {
+  rose: {
+    body: [
+      "My Sara,",
+      "Every rose in this little garden grew because my heart simply wouldn't stop thinking about you &mdash; that's really the whole secret behind all of this.",
+      "There's a reason roses have always meant this exact feeling: old as time, impossible to fake, impossible to outgrow. That's what loving you feels like.",
+      "I hope every time you see one, even a tiny sketch of one like these, some small part of you remembers exactly how much you're adored."
+    ],
+    ps: "P.S. &mdash; you're still my favorite thing I've ever grown.",
+    sign: "all my love, always"
+  },
+  lily: {
+    body: [
+      "My Sara,",
+      "I grew lilies because you move through the world so gently, and somehow everything around you feels calmer for it &mdash; that was the very first thing I ever noticed about you.",
+      "You have this quiet way of making hard days feel softer, just by being in them. I don't think you even know you do it.",
+      "This whole little garden is my way of saying, as tenderly as I know how: I see you, and I love exactly who you are."
+    ],
+    ps: "P.S. &mdash; being loved by you is the gentlest, luckiest thing.",
+    sign: "with all my quiet love"
+  },
+  tulip: {
+    body: [
+      "My Sara,",
+      "Tulips, because you turn ordinary days into the first warm morning of spring &mdash; brighter, softer, a little more alive, every single time.",
+      "I planted a whole field of them just thinking about your smile, and honestly, I'd plant a hundred more.",
+      "Consider this bouquet my favorite kind of confession: you make my heart feel like it's always the beginning of something good."
+    ],
+    ps: "P.S. &mdash; you make my whole world feel like spring.",
+    sign: "yours, happily and hopelessly"
+  },
+  sunflower: {
+    body: [
+      "My Sara,",
+      "Sunflowers turn toward the sun without anyone telling them to &mdash; and that's exactly what I do around you, every time you walk into a room.",
+      "You're the warmest part of most of my days, the thing I look forward to without even realizing it.",
+      "This whole garden was really just me trying to hand a little of that warmth back to you, the way you always give it to me."
+    ],
+    ps: "P.S. &mdash; you're my favorite kind of sunshine.",
+    sign: "always turning toward you"
+  },
+  daisy: {
+    body: [
+      "My Sara,",
+      "I grew daisies because they're simple and honest, and so is this: I really, really love you. No overthinking required.",
+      "Every petal in this bouquet would've said the exact same thing if you'd counted them one by one &mdash; loves her, loves her, loves her.",
+      "Some feelings don't need to be complicated to be real. This is one of the realest ones I've ever felt."
+    ],
+    ps: "P.S. &mdash; my heart picked you, no petals needed.",
+    sign: "yours, simply and surely"
+  },
+  orchid: {
+    body: [
+      "My Sara,",
+      "Orchids, because they're rare and unlike anything else &mdash; the very first thing that came to mind the moment I thought of you.",
+      "I've never met anyone quite like you: the way you think, the way you love, the small things you notice that no one else does.",
+      "I wanted a flower that already knew how rare you are, so it could say it before I even found the words."
+    ],
+    ps: "P.S. &mdash; there's truly no one else like you, and I love that.",
+    sign: "completely, endlessly yours"
+  }
+};
+
+function renderLetter(){
+  const key = LETTERS[chosenFlower] ? chosenFlower : 'rose';
+  const l = isRareEnding ? RARE_LETTER : LETTERS[key];
+  const card = document.getElementById('letter-card');
+  card.innerHTML = `<div class="letter-heart">&#10084;</div>` +
+    l.body.map(p => `<p>${p}</p>`).join('') +
+    `<p class="letter-ps">${l.ps}</p>
+     <div class="signoff">${l.sign}</div>
+     <div class="bouquet-actions">
+       <button class="reveal-btn" onclick="revealBouquet()">open your bouquet</button>
+       <button class="keep-btn" onclick="printLetter()" title="formats the letter nicely for paper">print this letter</button>
+     </div>`;
+}
+
+/* ---------- printable version of the letter ---------- */
+function printLetter(){
+  const key = LETTERS[chosenFlower] ? chosenFlower : 'rose';
+  const l = isRareEnding ? RARE_LETTER : LETTERS[key];
+  const deMdash = (s) => String(s).replace(/&mdash;/g, '\u2014');
+  const wrap = document.getElementById('print-letter-wrap');
+  wrap.innerHTML = `
+    <div class="print-heart">&#10084;</div>
+    ${l.body.map(p => `<p>${deMdash(p)}</p>`).join('')}
+    <p class="print-ps">${deMdash(l.ps)}</p>
+    <div class="print-sign">${deMdash(l.sign)}</div>
+    <div class="print-date">${formatKeepsakeDate()}</div>
+  `;
+  setTimeout(()=> window.print(), 50);
+}
+
+function chooseFlower(key){
+  chosenFlower = key;
+  isRareEnding = false;
+  if (key === SPECIAL_KEY){
+    let alreadyUsed = false;
+    try { alreadyUsed = !!localStorage.getItem(RARE_STORAGE_KEY); } catch(e){}
+    if (!alreadyUsed){
+      isRareEnding = true;
+      try { localStorage.setItem(RARE_STORAGE_KEY, '1'); } catch(e){}
+      awardBadge('rare_bloom');
+    }
+  }
+  switchScene('garden-scene');
+  buildRainbowSky();
+  plantedCount = 0;
+  messageDeck = [];
+  document.getElementById('envelope-trigger').classList.remove('show');
+  const instr = document.getElementById('instruction');
+  instr.textContent = 'tap anywhere in the garden to grow a flower';
+  instr.style.opacity = '0.85';
+  instr.dataset.updated = '';
+  renderLetter();
+  showWhyFlower(key);
+}
+
+/* ---------- why this flower reveal (and other gentle hints) ---------- */
+let whyFlowerTimer = null;
+function showInfoBanner(label, text, duration){
+  const banner = document.getElementById('why-flower-banner');
+  document.getElementById('why-flower-label').textContent = label;
+  document.getElementById('why-flower-text').textContent = text;
+  banner.classList.add('show');
+  clearTimeout(whyFlowerTimer);
+  whyFlowerTimer = setTimeout(()=> banner.classList.remove('show'), duration || 6000);
+}
+function showWhyFlower(key){
+  showInfoBanner('why this one, Sara', WHY_FLOWER[key] || '', 6000);
+}
+
+function switchScene(id){
+  document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function buildRainbowSky(){
+  const sky = document.getElementById('sky-layer');
+  const colors = ['#e0557d','#f2a65a','#f2d34a','#8fce6b','#5eb3d6','#8a6fd1'];
+  let bands = '';
+  colors.forEach((c,i)=>{
+    const r = 380 - i*22;
+    bands += `<path d="M -50 420 A ${r} ${r} 0 0 1 850 420" fill="none" stroke="${c}" stroke-width="20" opacity="0.55"/>`;
+  });
+  sky.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 800 500" preserveAspectRatio="xMidYMin slice" style="position:absolute; top:0; left:0;">
+    ${bands}
+    <circle cx="670" cy="90" r="46" fill="#fff2b8" opacity="0.9"/>
+    <ellipse cx="140" cy="70" rx="55" ry="20" fill="#ffffff" opacity="0.75"/>
+    <ellipse cx="185" cy="80" rx="40" ry="16" fill="#ffffff" opacity="0.7"/>
+    <ellipse cx="600" cy="180" rx="45" ry="16" fill="#ffffff" opacity="0.6"/>
+  </svg>`;
+}
+
+/* ---------- each tap grows a flower right where she clicks ---------- */
+
+function nextMessage(){
+  if (messageDeck.length === 0){
+    messageDeck = [...NOTES];
+    for (let i = messageDeck.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [messageDeck[i], messageDeck[j]] = [messageDeck[j], messageDeck[i]];
+    }
+  }
+  return messageDeck.pop();
+}
+
+function spawnButterflyMessage(clientX, clientY, container){
+  const rect = container.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  const wrap = document.createElement('div');
+  wrap.className = 'tap-effect';
+  wrap.style.left = x + 'px';
+  wrap.style.top = y + 'px';
+  wrap.innerHTML = `<div class="bmsg-bubble">${nextMessage()}</div><div class="bmsg-fly">${buildButterflySVG()}</div>`;
+  container.appendChild(wrap);
+  setTimeout(()=>wrap.remove(), 2900);
+}
+
+function spawnSparkles(container, clientX, clientY){
+  const rect = container.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  for (let i=0; i<7; i++){
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    const angle = Math.random()*Math.PI*2;
+    const dist = 8 + Math.random()*18;
+    s.style.left = (x + Math.cos(angle)*dist) + 'px';
+    s.style.top = (y + Math.sin(angle)*dist) + 'px';
+    container.appendChild(s);
+    setTimeout(()=>s.remove(), 1050);
+  }
+}
+
+function updateInstructionOnce(){
+  const el = document.getElementById('instruction');
+  if (el.dataset.updated) return;
+  el.dataset.updated = '1';
+  el.style.opacity = '0';
+  setTimeout(()=>{
+    el.textContent = 'keep tapping to fill your garden with flowers';
+    el.style.opacity = '0.85';
+  }, 380);
+}
+
+function plantFlower(xPct, clientX, clientY){
+  recordGrownFlower(chosenFlower);
+  const container = document.getElementById('garden-scene');
+  const wrap = document.createElement('div');
+  wrap.className = 'planted-flower';
+  wrap.style.left = xPct + '%';
+  const scale = 0.8 + Math.random()*0.4;
+  wrap.style.width = (90*scale) + 'px';
+
+  const sway = document.createElement('div');
+  sway.className = 'flower-sway';
+  sway.innerHTML = buildFlowerSVG(chosenFlower);
+  wrap.appendChild(sway);
+
+  container.appendChild(wrap);
+
+  if (typeof clientX === 'number'){
+    spawnSparkles(container, clientX, clientY);
+    spawnButterflyMessage(clientX, clientY, container);
+  }
+
+  plantedCount++;
+  updateInstructionOnce();
+  if (plantedCount >= SHOW_TRIGGER_AT){
+    document.getElementById('envelope-trigger').classList.add('show');
+  }
+  if (plantedCount >= 20){
+    awardBadge('green_thumb');
+  }
+  if (plantedCount === 6 && !nameHintShown){
+    nameHintShown = true;
+    setTimeout(()=> showInfoBanner('a little secret', 'try pressing and holding my name up top \u2728', 5000), 1200);
+  }
+}
+
+document.getElementById('garden-scene').addEventListener('click', function(e){
+  if (e.target.closest('.planted-flower') || e.target.closest('#envelope-trigger') ||
+      e.target.closest('#wish-trigger') || e.target.closest('#why-flower-banner') ||
+      e.target.closest('#name-banner')) return;
+  const rect = this.getBoundingClientRect();
+  const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+  const clamped = Math.min(92, Math.max(8, xPct));
+  plantFlower(clamped, e.clientX, e.clientY);
+});
+
+function goToBouquet(e){
+  if (e) e.stopPropagation();
+  switchScene('bouquet-scene');
+}
+
+function openEnvelope(){
+  const wrap = document.getElementById('envelope-wrap');
+  wrap.classList.add('opened');
+  setTimeout(()=>{
+    wrap.style.display = 'none';
+    document.getElementById('letter-card').classList.add('show');
+  }, 550);
+}
+
+function revealBouquet(){
+  buildFinalBouquet();
+  document.getElementById('bouquet-sub').textContent = isRareEnding
+    ? 'a rare bloom \u2014 this exact bouquet will never happen again'
+    : 'grown by you, gathered with love';
+  document.getElementById('bouquet-date').textContent = 'kept on ' + formatKeepsakeDate();
+  document.getElementById('bouquet-reveal').classList.add('show');
+  document.getElementById('bouquet-reveal').scrollIntoView({ behavior:'smooth', block:'start' });
+  setTimeout(spawnConfettiBurst, 150);
+  if (!fireflyTimer) scheduleFirefly();
+}
+
+function formatKeepsakeDate(d){
+  d = d || new Date();
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+}
+
+function buildFinalBouquet(){
+  const holder = document.getElementById('bouquet-holder');
+
+  let flowerGroups = '';
+  let flowerDefs = '';
+  STEM_SLOTS.forEach((p,i)=>{
+    const { defs, content } = buildFlowerParts(chosenFlower, p.leaves);
+    flowerDefs += defs;
+    flowerGroups += `<g style="transform-origin:${p.cx}px ${p.cy}px; animation: glowpulse 1.8s ease-out ${i*0.12}s forwards;"
+        transform="translate(${p.cx} ${p.cy}) rotate(${p.r}) scale(${p.s}) translate(-50 -138)">${content}</g>`;
+  });
+
+  const greenery = `
+    <path d="M104,${CONE_TOP_Y+18} Q86,${CONE_TOP_Y-4} 96,${CONE_TOP_Y-24} Q106,${CONE_TOP_Y-2} 104,${CONE_TOP_Y+18} Z" fill="#5a9a56"/>
+    <path d="M196,${CONE_TOP_Y+18} Q214,${CONE_TOP_Y-4} 204,${CONE_TOP_Y-24} Q194,${CONE_TOP_Y-2} 196,${CONE_TOP_Y+18} Z" fill="#4f8f4c"/>
+  `;
+
+  const cone = `M110,${CONE_TOP_Y} L190,${CONE_TOP_Y} L230,372 L70,372 Z`;
+  const bandTop = CONE_TOP_Y + 30, bandBot = CONE_TOP_Y + 55;
+  const lerp = (y) => {
+    const t = (y - CONE_TOP_Y) / (372 - CONE_TOP_Y);
+    return { left: 110 - 40*t, right: 190 + 40*t };
+  };
+  const top = lerp(bandTop), bot = lerp(bandBot);
+  const ribbonPath = `M${top.left},${bandTop} L${top.right},${bandTop} L${bot.right},${bandBot} L${bot.left},${bandBot} Z`;
+  const bowCx = 150, bowCy = (bandTop+bandBot)/2;
+
+  holder.innerHTML = `
+    <svg viewBox="0 0 300 400" xmlns="${SVG_NS}">
+      <defs>
+        ${flowerDefs}
+        <linearGradient id="kraftG" x1="0" y1="0" x2="1" y2="1">
+          ${isRareEnding
+            ? '<stop offset="0%" stop-color="#e7ecf7"/><stop offset="100%" stop-color="#9aa9d1"/>'
+            : '<stop offset="0%" stop-color="#f2d3a3"/><stop offset="100%" stop-color="#c99a63"/>'}
+        </linearGradient>
+        <linearGradient id="ribbonG" x1="0" y1="0" x2="0" y2="1">
+          ${isRareEnding
+            ? '<stop offset="0%" stop-color="#d7a9f2"/><stop offset="100%" stop-color="#4b2e83"/>'
+            : '<stop offset="0%" stop-color="#ff9bb0"/><stop offset="100%" stop-color="#c2185b"/>'}
+        </linearGradient>
+      </defs>
+      ${greenery}
+      ${flowerGroups}
+      <path d="${cone}" fill="url(#kraftG)" stroke="#a9723f" stroke-width="2.5"/>
+      <path d="${ribbonPath}" fill="url(#ribbonG)" stroke="#8f1246" stroke-width="1.5"/>
+      <ellipse cx="${bowCx-16}" cy="${bowCy}" rx="15" ry="10" fill="#e0557d" stroke="#8f1246" stroke-width="1.5" transform="rotate(-18 ${bowCx-16} ${bowCy})"/>
+      <ellipse cx="${bowCx+16}" cy="${bowCy}" rx="15" ry="10" fill="#e0557d" stroke="#8f1246" stroke-width="1.5" transform="rotate(18 ${bowCx+16} ${bowCy})"/>
+      <path d="M${bowCx-6},${bowCy} L${bowCx-14},${bowCy+34} L${bowCx-4},${bowCy+30} Z" fill="#c2185b"/>
+      <path d="M${bowCx+6},${bowCy} L${bowCx+14},${bowCy+34} L${bowCx+4},${bowCy+30} Z" fill="#c2185b"/>
+      <circle cx="${bowCx}" cy="${bowCy}" r="9" fill="#c2185b" stroke="#8f1246" stroke-width="1.5"/>
+    </svg>
+  `;
+}
+
+/* ---------- wax seal ---------- */
+function tapWaxSeal(e){
+  if (e) e.stopPropagation();
+  if (sealMelted) return;
+  sealMelted = true;
+  const seal = document.getElementById('wax-seal');
+  seal.classList.add('melt');
+  setTimeout(()=>{
+    seal.style.display = 'none';
+    openEnvelope();
+  }, 650);
+}
+
+/* ---------- confetti petal burst ---------- */
+function spawnConfettiBurst(){
+  const container = document.getElementById('app');
+  const colors = ['#f0a8c2','#f5c6a3','#e6b8e8','#f7d1de','#ffd76b','#b7e4a3'];
+  const count = isRareEnding ? 50 : 34;
+  for (let i=0; i<count; i++){
+    const p = document.createElement('div');
+    p.className = 'confetti-petal';
+    const angle = Math.random()*Math.PI*2;
+    const dist = 60 + Math.random()*230;
+    const dx = (Math.cos(angle)*dist).toFixed(0) + 'px';
+    const dy = (Math.sin(angle)*dist - 30).toFixed(0) + 'px';
+    p.style.setProperty('--dx', dx);
+    p.style.setProperty('--dy', dy);
+    p.style.left = '50%';
+    p.style.top = '28%';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.animationDuration = (1.1 + Math.random()*0.6) + 's';
+    container.appendChild(p);
+    setTimeout(()=>p.remove(), 2100);
+  }
+}
+
+/* ---------- shared helpers: reliable svg -> image, modal preview, errors ---------- */
+function svgStringFromElement(svgEl, pxWidth, pxHeight){
+  const clone = svgEl.cloneNode(true);
+  clone.setAttribute('width', pxWidth);
+  clone.setAttribute('height', pxHeight);
+  if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', SVG_NS);
+  return new XMLSerializer().serializeToString(clone);
+}
+
+function loadImage(url){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('image load failed'));
+    img.src = url;
+  });
+}
+
+function loadSvgAsImage(svgEl, pxWidth, pxHeight){
+  return new Promise((resolve, reject) => {
+    try {
+      const svgStr = svgStringFromElement(svgEl, pxWidth, pxHeight);
+      const blob = new Blob([svgStr], { type:'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image failed to load')); };
+      img.src = url;
+    } catch (err) { reject(err); }
+  });
+}
+
+function showImageModal(dataUrl, filename){
+  const modal = document.getElementById('image-modal');
+  const img = document.getElementById('image-modal-img');
+  const link = document.getElementById('image-modal-download');
+  img.src = dataUrl;
+  link.href = dataUrl;
+  link.download = filename;
+  modal.classList.add('show');
+}
+function closeImageModal(){
+  document.getElementById('image-modal').classList.remove('show');
+}
+
+let errorToastTimer = null;
+function showErrorToast(msg){
+  const toast = document.getElementById('error-toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(errorToastTimer);
+  errorToastTimer = setTimeout(()=> toast.classList.remove('show'), 4200);
+}
+
+function rereadLetter(){
+  const card = document.getElementById('letter-card');
+  if (!card.classList.contains('show')) return;
+  card.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+/* ---------- keep this bouquet: export SVG as PNG ---------- */
+async function downloadBouquetPNG(){
+  const svgEl = document.querySelector('#bouquet-holder svg');
+  if (!svgEl) return;
+  try {
+    const scale = 3;
+    const img = await loadSvgAsImage(svgEl, 300*scale, 400*scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = 300*scale; canvas.height = 400*scale;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0,0,0,canvas.height);
+    grad.addColorStop(0,'#fbeee0'); grad.addColorStop(1,'#e6c3c9');
+    ctx.fillStyle = grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    showImageModal(canvas.toDataURL('image/png'), 'sara-bouquet.png');
+  } catch (err){
+    showErrorToast("Couldn't create that image \u2014 try again in a sec?");
+  }
+}
+
+/* ---------- postcard ---------- */
+async function generatePostcardPNG(){
+  const svgEl = document.querySelector('#bouquet-holder svg');
+  if (!svgEl) return;
+  try { await document.fonts.ready; } catch(e){}
+  try {
+    const img = await loadSvgAsImage(svgEl, 300*3, 400*3);
+    await drawPostcard(img);
+  } catch (err){
+    showErrorToast("Couldn't build the postcard \u2014 try again in a sec?");
+  }
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight){
+  const words = String(text).split(' ');
+  let line = '', curY = y;
+  words.forEach(word=>{
+    const test = line + word + ' ';
+    if (ctx.measureText(test).width > maxWidth && line !== ''){
+      ctx.fillText(line, x, curY);
+      line = word + ' ';
+      curY += lineHeight;
+    } else {
+      line = test;
+    }
+  });
+  ctx.fillText(line, x, curY);
+  return curY;
+}
+
+async function drawPostcard(bouquetImg){
+  const W = 1200, H = 820;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#fdf3e7'); bg.addColorStop(1,'#f3d9d4');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+  ctx.strokeStyle = '#c98f7d';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18,18,W-36,H-36);
+  ctx.setLineDash([9,7]);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(30,30,W-60,H-60);
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = 'rgba(120,80,70,0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W*0.5, 60); ctx.lineTo(W*0.5, H-60); ctx.stroke();
+
+  const bw = 420, bh = 560;
+  ctx.drawImage(bouquetImg, 90, (H-bh)/2, bw, bh);
+
+  const rx = W*0.5 + 60, rw = W*0.5 - 130;
+  const l = isRareEnding ? RARE_LETTER : (LETTERS[chosenFlower] || LETTERS.rose);
+  const deMdash = (s) => s.replace(/&mdash;/g, '\u2014');
+
+  ctx.fillStyle = '#7a3b45';
+  ctx.font = "600 42px 'Caveat', cursive";
+  ctx.textAlign = 'left';
+  let curY = wrapCanvasText(ctx, document.getElementById('bouquet-caption').textContent, rx, 100, rw, 46);
+
+  // a little excerpt from the actual letter, so it reads like a real note
+  ctx.fillStyle = '#5c3a3a';
+  ctx.font = "26px 'Caveat', cursive";
+  curY = wrapCanvasText(ctx, deMdash(l.body[0]), rx, curY + 56, rw, 34);
+  curY = wrapCanvasText(ctx, deMdash(l.body[1]), rx, curY + 42, rw, 34);
+
+  ctx.fillStyle = '#a15b6a';
+  ctx.font = "italic 21px 'Fraunces', serif";
+  curY = wrapCanvasText(ctx, deMdash(l.ps), rx, curY + 46, rw, 30);
+
+  ctx.fillStyle = '#7a3b45';
+  ctx.font = "26px 'Caveat', cursive";
+  ctx.fillText(deMdash(l.sign), rx, Math.min(curY + 50, H - 150));
+
+  ctx.fillStyle = '#8a5c53';
+  ctx.font = "20px 'Fraunces', serif";
+  ctx.fillText(formatKeepsakeDate(), rx, H-100);
+
+  ctx.strokeStyle = '#c2185b';
+  ctx.setLineDash([5,4]);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(W-190, 60, 110, 130);
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#c2185b';
+  ctx.font = "15px 'Fraunces', serif";
+  ctx.textAlign = 'center';
+  ctx.fillText('with love,', W-135, 100);
+  ctx.fillText('postage', W-135, 122);
+  ctx.font = '24px serif';
+  ctx.fillText('\u2764', W-135, 158);
+
+  ctx.strokeStyle = 'rgba(90,60,50,0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(W-135, 240, 46, 0, Math.PI*2); ctx.stroke();
+  ctx.font = "13px 'Fraunces', serif";
+  ctx.fillStyle = 'rgba(90,60,50,0.6)';
+  ctx.fillText('SARA', W-135, 233);
+  ctx.fillText(formatKeepsakeDate(), W-135, 251);
+
+  // QR code linking back to this live page
+  try {
+    const qrData = encodeURIComponent(location.href);
+    const qrImg = await loadImage(`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${qrData}`);
+    const qs = 108;
+    const qx = W - qs - 46, qy = H - qs - 56;
+    ctx.fillStyle = '#fffaf3';
+    ctx.fillRect(qx-8, qy-8, qs+16, qs+16);
+    ctx.strokeStyle = '#c98f7d';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(qx-8, qy-8, qs+16, qs+16);
+    ctx.drawImage(qrImg, qx, qy, qs, qs);
+    ctx.fillStyle = '#8a5c53';
+    ctx.font = "13px 'Fraunces', serif";
+    ctx.textAlign = 'center';
+    ctx.fillText('scan back to the garden', qx+qs/2, qy+qs+22);
+  } catch(err){
+    /* qr code is a nice-to-have, skip quietly if it can't load */
+  }
+
+  showImageModal(canvas.toDataURL('image/png'), 'sara-postcard.png');
+}
+
+/* ---------- sticker sheet ---------- */
+function unlockStickers(){
+  const holder = document.getElementById('sticker-sheet');
+  if (holder.dataset.built){
+    holder.classList.toggle('show');
+    return;
+  }
+  holder.dataset.built = '1';
+  let html = '';
+  STICKER_SET.forEach(type=>{
+    html += `<div class="sticker"><div class="sticker-inner">${buildFlowerSVG(type)}</div><span>${type}</span></div>`;
+  });
+  html += `<button class="keep-btn" style="grid-column:1/-1" onclick="downloadStickerSheetPNG()">save sticker sheet</button>`;
+  holder.innerHTML = html;
+  holder.classList.add('show');
+}
+
+async function downloadStickerSheetPNG(){
+  try {
+    const size = 300;
+    const canvas = document.createElement('canvas');
+    canvas.width = size*2 + 40;
+    canvas.height = size*2 + 40;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fbf3e6';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    const positions = [[10,10],[size+30,10],[10,size+30],[size+30,size+30]];
+
+    for (let i=0; i<STICKER_SET.length; i++){
+      const type = STICKER_SET[i];
+      const tempSvg = document.createElement('div');
+      tempSvg.innerHTML = buildFlowerSVG(type);
+      const svgEl = tempSvg.querySelector('svg');
+      const img = await loadSvgAsImage(svgEl, 240, 400);
+      const [x,y] = positions[i];
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x+size/2, y+size/2, size/2 - 6, 0, Math.PI*2);
+      ctx.fillStyle = '#fffaf3';
+      ctx.fill();
+      ctx.setLineDash([8,6]);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#d9b79f';
+      ctx.stroke();
+      ctx.clip();
+      ctx.drawImage(img, x + size*0.18, y + size*0.1, size*0.64, size*0.8);
+      ctx.restore();
+      ctx.fillStyle = '#7a3b45';
+      ctx.font = "22px 'Caveat', cursive";
+      ctx.textAlign = 'center';
+      ctx.fillText(type.charAt(0).toUpperCase()+type.slice(1), x + size/2, y + size - 16);
+    }
+
+    showImageModal(canvas.toDataURL('image/png'), 'sara-sticker-sheet.png');
+  } catch (err){
+    showErrorToast("Couldn't build the sticker sheet \u2014 try again in a sec?");
+  }
+}
+
+/* ---------- firefly / hidden garden ---------- */
+function scheduleFirefly(){
+  if (secretUnlocked) return;
+  const delay = 11000 + Math.random()*16000;
+  fireflyTimer = setTimeout(spawnFirefly, delay);
+}
+
+function spawnFirefly(){
+  if (secretUnlocked) return;
+  const el = document.getElementById('firefly');
+  const sx = -6, sy = 15 + Math.random()*60;
+  const ex = 106, ey = 15 + Math.random()*60;
+  el.style.setProperty('--sx', sx + 'vw');
+  el.style.setProperty('--sy', sy + 'vh');
+  el.style.setProperty('--ex', ex + 'vw');
+  el.style.setProperty('--ey', ey + 'vh');
+  el.classList.remove('dart');
+  void el.offsetWidth;
+  const dur = 6500 + Math.random()*2500;
+  el.style.animationDuration = dur + 'ms';
+  el.style.display = 'block';
+  el.classList.add('dart');
+  fireflyRemoveTimer = setTimeout(()=>{
+    el.style.display = 'none';
+    scheduleFirefly();
+  }, dur);
+}
+
+function tapFirefly(e){
+  if (e) e.stopPropagation();
+  if (secretUnlocked) return;
+  fireflyTaps++;
+  spawnSparkles(document.getElementById('app'), e.clientX, e.clientY);
+  if (fireflyTaps >= 3){
+    secretUnlocked = true;
+    clearTimeout(fireflyRemoveTimer);
+    clearTimeout(fireflyTimer);
+    const el = document.getElementById('firefly');
+    el.style.display = 'none';
+    unlockSecretGarden();
+  }
+}
+
+function unlockSecretGarden(){
+  buildSecretFireflies();
+  buildSecretGardenMessage();
+  switchScene('secret-scene');
+  awardBadge('hidden_garden');
+}
+
+function buildSecretFireflies(){
+  const field = document.getElementById('secret-fireflies');
+  if (field.dataset.built) return;
+  field.dataset.built = '1';
+  let html = '';
+  for (let i=0;i<10;i++){
+    const left = Math.random()*94;
+    const top = 10 + Math.random()*70;
+    const dur = 2.4 + Math.random()*2.2;
+    const delay = -Math.random()*dur;
+    html += `<div class="bg-firefly" style="left:${left}%; top:${top}%; animation-duration:${dur}s; animation-delay:${delay}s;"></div>`;
+  }
+  field.innerHTML = html;
+}
+
+function buildSecretGardenMessage(){
+  const msgs = [
+    "you found this because you were curious enough to look twice \u2014 that's such a you thing to do.",
+    "this tiny corner isn't part of the main garden. it's just for the version of you that notices small things, and doesn't stop at \u201cgood enough.\u201d",
+    "so here's one extra, just-for-her message, tucked where only you would find it: I adore you, in the loud ways and in the quiet, easy-to-miss ones too."
+  ];
+  document.getElementById('secret-message').innerHTML = msgs.map(m=>`<span style="display:block;margin-top:0.7rem;">${m}</span>`).join('');
+}
+
+/* ---------- make a wish: blow (mic) or tap scatters seeds into extra flowers ---------- */
+let wishMicInitialized = false;
+let wishMicCooldown = false;
+
+function makeWish(e){
+  if (e) e.stopPropagation();
+  scatterDandelionSeeds();
+  initWishMic();
+}
+
+function initWishMic(){
+  if (wishMicInitialized || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  wishMicInitialized = true;
+  navigator.mediaDevices.getUserMedia({ audio:true }).then(stream=>{
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx){ return; }
+    const actx = new AudioCtx();
+    const source = actx.createMediaStreamSource(stream);
+    const analyser = actx.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    function poll(){
+      analyser.getByteFrequencyData(data);
+      const avg = data.reduce((a,b)=>a+b,0) / data.length;
+      const gardenActive = document.getElementById('garden-scene').classList.contains('active');
+      if (gardenActive && avg > 55 && !wishMicCooldown){
+        wishMicCooldown = true;
+        scatterDandelionSeeds();
+        setTimeout(()=>{ wishMicCooldown = false; }, 5000);
+      }
+      requestAnimationFrame(poll);
+    }
+    poll();
+  }).catch(()=>{ /* mic not available or denied \u2014 tapping still works */ });
+}
+
+function scatterDandelionSeeds(){
+  const container = document.getElementById('garden-scene');
+  const rect = container.getBoundingClientRect();
+  const originX = rect.width * 0.14;
+  const originY = rect.height * 0.82;
+  for (let i=0; i<12; i++){
+    const seed = document.createElement('div');
+    seed.className = 'dandelion-seed';
+    seed.style.left = originX + 'px';
+    seed.style.top = originY + 'px';
+    const angle = (-100 - Math.random()*80) * Math.PI/180;
+    const dist = 60 + Math.random()*150;
+    seed.style.setProperty('--sdx', (Math.cos(angle)*dist).toFixed(0)+'px');
+    seed.style.setProperty('--sdy', (Math.sin(angle)*dist).toFixed(0)+'px');
+    seed.style.animationDuration = (0.9 + Math.random()*0.6) + 's';
+    container.appendChild(seed);
+    setTimeout(()=>seed.remove(), 1600);
+  }
+  const extraFlowers = 4 + Math.floor(Math.random()*3);
+  for (let i=0; i<extraFlowers; i++){
+    setTimeout(()=>{
+      const xPct = 10 + Math.random()*80;
+      plantFlower(xPct);
+    }, 500 + i*260);
+  }
+  awardBadge('wish_maker');
+}
+
+/* ---------- name-triggered easter egg ---------- */
+let nameHoldTimer = null;
+function nameHoldStart(e){
+  if (e) e.preventDefault();
+  clearTimeout(nameHoldTimer);
+  nameHoldTimer = setTimeout(()=>{
+    const el = document.getElementById('sara-name');
+    const rect = el.getBoundingClientRect();
+    triggerNameEgg(rect.left + rect.width/2, rect.top + rect.height/2);
+  }, 550);
+}
+function nameHoldEnd(){
+  clearTimeout(nameHoldTimer);
+}
+
+function triggerNameEgg(x, y){
+  const layer = document.getElementById('name-egg-layer');
+  const hearts = ['\u2764\ufe0f','\ud83d\udc97','\ud83d\udc95','\u2728'];
+  for (let i=0; i<10; i++){
+    const h = document.createElement('div');
+    h.className = 'egg-heart';
+    h.textContent = hearts[Math.floor(Math.random()*hearts.length)];
+    h.style.left = (x + (Math.random()*80-40)) + 'px';
+    h.style.top = y + 'px';
+    h.style.animationDuration = (1 + Math.random()*0.6) + 's';
+    layer.appendChild(h);
+    setTimeout(()=>h.remove(), 1700);
+  }
+  const caption = document.getElementById('name-egg-caption');
+  caption.textContent = 'always for you, Sara';
+  caption.classList.add('show');
+  setTimeout(()=>caption.classList.remove('show'), 1800);
+}
+
+/* typed-name easter egg, works anywhere on the page */
+let typedBuffer = '';
+let typedEggCooldown = false;
+document.addEventListener('keydown', function(e){
+  if (e.key && e.key.length === 1){
+    typedBuffer = (typedBuffer + e.key.toLowerCase()).slice(-12);
+    if (typedBuffer.includes('sara') && !typedEggCooldown){
+      typedEggCooldown = true;
+      triggerNameEgg(window.innerWidth/2, window.innerHeight/2);
+      setTimeout(()=>{ typedEggCooldown = false; }, 2500);
+    }
+  }
+});
+
+function resetAll(){
+  document.querySelectorAll('.planted-flower, .tap-effect, .sparkle, .confetti-petal').forEach(el=>el.remove());
+  plantedCount = 0;
+  messageDeck = [];
+  document.getElementById('envelope-trigger').classList.remove('show');
+  document.getElementById('letter-card').classList.remove('show');
+  document.getElementById('bouquet-reveal').classList.remove('show');
+  document.getElementById('envelope-wrap').classList.remove('opened');
+  document.getElementById('envelope-wrap').style.display = 'block';
+
+  sealMelted = false;
+  const seal = document.getElementById('wax-seal');
+  seal.classList.remove('melt');
+  seal.style.display = 'block';
+
+  isRareEnding = false;
+
+  const stickerSheet = document.getElementById('sticker-sheet');
+  stickerSheet.classList.remove('show');
+  stickerSheet.innerHTML = '';
+  delete stickerSheet.dataset.built;
+
+  clearTimeout(fireflyTimer);
+  clearTimeout(fireflyRemoveTimer);
+  fireflyTimer = null;
+  fireflyRemoveTimer = null;
+  fireflyTaps = 0;
+  secretUnlocked = false;
+  document.getElementById('firefly').style.display = 'none';
+
+  document.getElementById('why-flower-banner').classList.remove('show');
+  clearTimeout(whyFlowerTimer);
+
+  switchScene('question-scene');
+}
+
+/* ================= BONUS SURPRISES ================= */
+const BONUS_KEYS = ['memory','wish','book','butterfly','rain','world','crane','secret'];
+const BONUS_TITLES = {
+  memory:'Memory Timeline', wish:'Make a Wish', book:'Flower Language Book',
+  butterfly:'Butterfly Personalities', rain:'Rain & Rainbow', world:'Around the World',
+  crane:'Paper Crane Messenger', secret:'???'
+};
+const BONUS_VISITED_KEY = 'sara_bonus_visited_v1';
+let bonusVisited = [];
+let bonusIndex = 0;
+let bonusStarsBuilt = false;
+
+function loadBonusVisited(){
+  try { bonusVisited = JSON.parse(localStorage.getItem(BONUS_VISITED_KEY) || '[]'); } catch(e){ bonusVisited = []; }
+}
+function saveBonusVisited(){
+  try { localStorage.setItem(BONUS_VISITED_KEY, JSON.stringify(bonusVisited)); } catch(e){}
+}
+
+function initBonusScene(){
+  loadBonusVisited();
+  loadMemories();
+  loadWishes();
+  loadCraneState();
+  buildBonusDots();
+}
+
+function buildBonusStars(){
+  if (bonusStarsBuilt) return;
+  bonusStarsBuilt = true;
+  const field = document.getElementById('bonus-stars');
+  let html = '';
+  for (let i=0;i<50;i++){
+    const left = Math.random()*100, top = Math.random()*100;
+    const dur = 1.6 + Math.random()*2.4, delay = -Math.random()*dur;
+    html += `<div class="bonus-star" style="left:${left}%;top:${top}%;animation-duration:${dur}s;animation-delay:${delay}s;"></div>`;
+  }
+  field.innerHTML = html;
+}
+
+function openBonusScene(){
+  buildBonusStars();
+  switchScene('bonus-scene');
+  bonusIndex = 0;
+  renderBonusPage();
+}
+function closeBonusScene(){
+  switchScene('bouquet-scene');
+}
+
+function buildBonusDots(){
+  const dots = document.getElementById('bonus-dots');
+  dots.innerHTML = BONUS_KEYS.map((k,i)=>`<div class="bonus-dot" data-i="${i}"></div>`).join('');
+}
+
+function renderBonusPage(){
+  const key = BONUS_KEYS[bonusIndex];
+  document.querySelectorAll('.bonus-page').forEach(p=>p.classList.remove('active'));
+  document.querySelector(`.bonus-page[data-key="${key}"]`).classList.add('active');
+  document.getElementById('bonus-title').textContent = BONUS_TITLES[key];
+  document.getElementById('bonus-progress').textContent = (bonusIndex+1) + '/' + BONUS_KEYS.length;
+  document.getElementById('bonus-prev').disabled = bonusIndex === 0;
+  document.getElementById('bonus-next').disabled = bonusIndex === BONUS_KEYS.length - 1;
+
+  document.querySelectorAll('.bonus-dot').forEach((d,i)=>{
+    d.classList.toggle('current', i===bonusIndex);
+    d.classList.toggle('done', bonusVisited.includes(BONUS_KEYS[i]) && BONUS_KEYS[i] !== 'secret');
+  });
+
+  if (key !== 'secret' && !bonusVisited.includes(key)){
+    bonusVisited.push(key);
+    saveBonusVisited();
+    buildBonusDots();
+    document.querySelectorAll('.bonus-dot').forEach((d,i)=>{
+      d.classList.toggle('current', i===bonusIndex);
+      d.classList.toggle('done', bonusVisited.includes(BONUS_KEYS[i]) && BONUS_KEYS[i] !== 'secret');
+    });
+  }
+
+  if (key === 'memory') renderMemoryTimeline();
+  if (key === 'wish') renderWishList();
+  if (key === 'book' && !document.getElementById('book-page').dataset.built) initBook();
+  if (key === 'butterfly' && !document.getElementById('butterfly-stage').dataset.built) initButterflies();
+  if (key === 'world' && !document.getElementById('world-stage').dataset.built) setWorldTheme('jp');
+  if (key === 'crane') initCraneStage();
+  if (key === 'secret') renderUltimatePage();
+}
+
+function bonusNav(dir){
+  const next = bonusIndex + dir;
+  if (next < 0 || next >= BONUS_KEYS.length) return;
+  bonusIndex = next;
+  renderBonusPage();
+}
+
+/* ---- 1. memory timeline ---- */
+const DEFAULT_MEMORIES = [
+  { t:'the first hello', d:'where this little garden quietly began.' },
+  { t:'the flower you chose', d:'and somehow, it suited you perfectly.' },
+  { t:'the wish you made', d:'quiet, just between you and the wind.' },
+  { t:'the letter, sealed in wax', d:'waiting for just the right moment to be opened.' },
+  { t:'right now', d:'still adding to this story, one small memory at a time.' }
+];
+const MEMORY_KEY = 'sara_memories_v1';
+let customMemories = [];
+function loadMemories(){
+  try { customMemories = JSON.parse(localStorage.getItem(MEMORY_KEY) || '[]'); } catch(e){ customMemories = []; }
+}
+function saveMemories(){
+  try { localStorage.setItem(MEMORY_KEY, JSON.stringify(customMemories)); } catch(e){}
+}
+function renderMemoryTimeline(){
+  const all = [...DEFAULT_MEMORIES, ...customMemories];
+  document.getElementById('memory-timeline').innerHTML = all.map((m,i)=>`
+    <div class="mem-card" style="animation-delay:${i*0.12}s">
+      <div class="mem-dot"></div>
+      <div><div class="mem-title">${m.t}</div><div class="mem-desc">${m.d}</div></div>
+    </div>`).join('');
+}
+function addMemory(){
+  const input = document.getElementById('memory-input');
+  const text = input.value.trim();
+  if (!text) return;
+  customMemories.push({ t:text, d:'added on ' + formatKeepsakeDate() });
+  saveMemories();
+  input.value = '';
+  renderMemoryTimeline();
+}
+
+/* ---- 2. make a wish star ---- */
+const WISH_KEY = 'sara_bonus_wishes_v1';
+let bonusWishes = [];
+function loadWishes(){
+  try { bonusWishes = JSON.parse(localStorage.getItem(WISH_KEY) || '[]'); } catch(e){ bonusWishes = []; }
+}
+function saveWishes(){
+  try { localStorage.setItem(WISH_KEY, JSON.stringify(bonusWishes)); } catch(e){}
+}
+function renderWishList(){
+  const sky = document.getElementById('wishstar-sky');
+  if (!sky.dataset.built){
+    sky.dataset.built = '1';
+    let stars = '';
+    for (let i=0;i<24;i++){
+      stars += `<div class="wishstar-bg-star" style="left:${Math.random()*96}%;top:${Math.random()*90}%;"></div>`;
+    }
+    sky.innerHTML = stars;
+  }
+  const list = document.getElementById('wishstar-list');
+  if (bonusWishes.length === 0){
+    list.innerHTML = '<div class="wish-item">no wishes yet &mdash; make the first one</div>';
+  } else {
+    list.innerHTML = bonusWishes.slice(-5).reverse().map(w=>`<div class="wish-item">${w}</div>`).join('');
+  }
+}
+function launchWishStar(e){
+  const sky = document.getElementById('wishstar-sky');
+  const star = document.createElement('div');
+  star.className = 'shooting-star';
+  star.style.left = (60 + Math.random()*20) + '%';
+  star.style.top = (10 + Math.random()*20) + '%';
+  sky.appendChild(star);
+  setTimeout(()=>star.remove(), 1200);
+
+  const input = document.getElementById('wish-star-input');
+  const text = input.value.trim();
+  if (text){
+    bonusWishes.push(text);
+    saveWishes();
+    input.value = '';
+    renderWishList();
+  }
+  awardBadge('wish_maker');
+}
+
+/* ---- 3. flower language book ---- */
+const FLOWER_BOOK = [
+  { name:'Rose', emoji:'\ud83c\udf39', meaning:'timeless love and deep devotion.', cat:'love' },
+  { name:'Tulip', emoji:'\ud83c\udf37', meaning:'perfect love, and a fresh spring start.', cat:'love' },
+  { name:'Sunflower', emoji:'\ud83c\udf3b', meaning:'warmth, loyalty, and quiet adoration.', cat:'joy' },
+  { name:'Daisy', emoji:'\ud83c\udf3c', meaning:'innocence and simple, honest happiness.', cat:'friendship' },
+  { name:'Lily', emoji:'\ud83e\udd0d', meaning:'purity and calm, steady devotion.', cat:'purity' },
+  { name:'Orchid', emoji:'\ud83c\udf3a', meaning:'rare beauty and quiet strength.', cat:'love' },
+  { name:'Lavender', emoji:'\ud83d\udc9c', meaning:'calm, grace, and gentle devotion.', cat:'calm' },
+  { name:'Peony', emoji:'\ud83c\udf38', meaning:'romance, honor, and good fortune.', cat:'love' },
+  { name:'Forget-me-not', emoji:'\ud83d\udc99', meaning:'true and lasting memories.', cat:'friendship' },
+  { name:'Iris', emoji:'\ud83d\udc9f', meaning:'hope, wisdom, and quiet faith.', cat:'calm' },
+  { name:'Marigold', emoji:'\ud83e\udde1', meaning:'warmth, creativity, and passion.', cat:'joy' },
+  { name:'Jasmine', emoji:'\ud83e\udd0d', meaning:'sweetness, attachment, and grace.', cat:'purity' }
+];
+let bookFiltered = [...FLOWER_BOOK];
+let bookIndex = 0;
+function initBook(){
+  document.getElementById('book-page').dataset.built = '1';
+  filterBook();
+}
+function filterBook(){
+  const q = (document.getElementById('book-search').value || '').toLowerCase().trim();
+  const cat = document.getElementById('book-category').value;
+  bookFiltered = FLOWER_BOOK.filter(f =>
+    (!q || f.name.toLowerCase().includes(q)) && (!cat || f.cat === cat)
+  );
+  bookIndex = 0;
+  renderBookPage();
+}
+function renderBookPage(){
+  const page = document.getElementById('book-page');
+  page.classList.remove('bookFlip'); void page.offsetWidth;
+  if (bookFiltered.length === 0){
+    page.innerHTML = `<div class="bk-meaning">no flower matches that search, try another word.</div>`;
+    document.getElementById('book-count').textContent = '0 / 0';
+    return;
+  }
+  const f = bookFiltered[bookIndex];
+  page.innerHTML = `
+    <div class="bk-emoji">${f.emoji}</div>
+    <div class="bk-name">${f.name}</div>
+    <div class="bk-cat">${f.cat}</div>
+    <div class="bk-meaning">${f.meaning}</div>`;
+  page.style.animation = 'none'; void page.offsetWidth; page.style.animation = 'bookFlip 0.55s ease';
+  document.getElementById('book-count').textContent = (bookIndex+1) + ' / ' + bookFiltered.length;
+}
+function turnBook(dir){
+  if (bookFiltered.length === 0) return;
+  bookIndex = (bookIndex + dir + bookFiltered.length) % bookFiltered.length;
+  renderBookPage();
+}
+
+/* ---- 4. butterfly personalities ---- */
+const BUTTERFLIES = [
+  { cls:'flit-loop', color:'#f2a8c2', mood:'shy', lines:["oh \u2014 you saw me.","I don't usually let anyone get this close.","...hi."] },
+  { cls:'flit-zigzag', color:'#f2d34a', mood:'playful', lines:["catch me if you can!","tag, you're it!","betcha can't click me twice in a row!"] },
+  { cls:'flit-wave', color:'#a8c8f2', mood:'dreamy', lines:["I was just drifting through a daydream about you.","do you ever just float, and think of someone?","the wind told me a little secret about you."] },
+  { cls:'flit-dash', color:'#c2a8f2', mood:'chatty', lines:["okay so, funny story\u2014","did you know butterflies taste with their feet? anyway\u2014","I have SO much to tell you."] }
+];
+function butterflySVG(color){
+  return `<svg viewBox="0 0 30 24"><g class="wing-l"><ellipse cx="10" cy="10" rx="9" ry="7" fill="${color}" opacity="0.9"/></g><g class="wing-r"><ellipse cx="20" cy="10" rx="9" ry="7" fill="${color}" opacity="0.9"/></g><rect x="14" y="6" width="2" height="14" rx="1" fill="#5c3a3a"/></svg>`;
+}
+function initButterflies(){
+  const stage = document.getElementById('butterfly-stage');
+  stage.dataset.built = '1';
+  let html = '';
+  BUTTERFLIES.forEach((b,i)=>{
+    html += `<div class="flit ${b.cls}" data-i="${i}" onclick="talkButterfly(event,${i})">${butterflySVG(b.color)}</div>`;
+  });
+  stage.innerHTML = html;
+}
+function talkButterfly(e, i){
+  e.stopPropagation();
+  const b = BUTTERFLIES[i];
+  const line = b.lines[Math.floor(Math.random()*b.lines.length)];
+  const stage = document.getElementById('butterfly-stage');
+  const rect = e.currentTarget.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  const bubble = document.createElement('div');
+  bubble.className = 'flit-bubble';
+  bubble.textContent = line;
+  bubble.style.left = Math.min(stageRect.width - 150, Math.max(4, rect.left - stageRect.left)) + 'px';
+  bubble.style.top = Math.max(4, rect.top - stageRect.top - 40) + 'px';
+  stage.appendChild(bubble);
+  setTimeout(()=>bubble.remove(), 2600);
+}
+
+/* ---- 5. rain & rainbow ---- */
+let rainActive = false;
+function startRain(){
+  if (rainActive) return;
+  rainActive = true;
+  const layer = document.getElementById('rain-layer');
+  const flowers = document.getElementById('rain-flowers');
+  layer.innerHTML = '';
+  for (let i=0;i<45;i++){
+    const drop = document.createElement('div');
+    drop.className = 'raindrop';
+    drop.style.left = Math.random()*100 + '%';
+    drop.style.animationDuration = (0.5 + Math.random()*0.5) + 's';
+    drop.style.animationDelay = (Math.random()*1.2) + 's';
+    drop.style.animationIterationCount = '4';
+    layer.appendChild(drop);
+  }
+  flowers.classList.add('sparkling');
+  document.getElementById('rainbow-layer').classList.remove('show');
+  setTimeout(()=>{
+    layer.innerHTML = '';
+    flowers.classList.remove('sparkling');
+    buildRainbowLayer();
+    document.getElementById('rainbow-layer').classList.add('show');
+    setTimeout(()=>{
+      document.getElementById('rainbow-layer').classList.remove('show');
+      rainActive = false;
+    }, 4500);
+  }, 2600);
+}
+function buildRainbowLayer(){
+  const el = document.getElementById('rainbow-layer');
+  if (el.dataset.built) return;
+  el.dataset.built = '1';
+  const colors = ['#e0557d','#f2a65a','#f2d34a','#8fce6b','#5eb3d6','#8a6fd1'];
+  let bands = '';
+  colors.forEach((c,i)=>{
+    const r = 190 - i*14;
+    bands += `<path d="M -20 210 A ${r} ${r} 0 0 1 340 210" fill="none" stroke="${c}" stroke-width="10" opacity="0.75"/>`;
+  });
+  el.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax slice">${bands}</svg>`;
+}
+
+/* ---- 6. around the world garden ---- */
+const WORLD_THEMES = {
+  jp: { caption: 'a Japanese garden \u2014 soft sakura petals drifting over still water.',
+    svg:`<svg viewBox="0 0 300 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="300" height="180" fill="#f7e3ea"/><circle cx="230" cy="40" r="60" fill="#f6c9d8" opacity="0.7"/><circle cx="70" cy="30" r="40" fill="#f6c9d8" opacity="0.6"/><rect x="0" y="140" width="300" height="40" fill="#cfe0d8"/><circle cx="60" cy="90" r="6" fill="#f2a8c2"/><circle cx="90" cy="110" r="5" fill="#f2a8c2"/><circle cx="220" cy="100" r="6" fill="#f2a8c2"/><circle cx="250" cy="120" r="5" fill="#f2a8c2"/></svg>` },
+  gb: { caption: 'an English cottage garden \u2014 climbing roses and a low wooden gate.',
+    svg:`<svg viewBox="0 0 300 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="300" height="180" fill="#eef2df"/><rect x="0" y="130" width="300" height="50" fill="#bfe08f"/><rect x="120" y="90" width="60" height="60" fill="#d9b79f"/><circle cx="90" cy="110" r="10" fill="#e0557d"/><circle cx="200" cy="115" r="10" fill="#e0557d"/><circle cx="70" cy="90" r="7" fill="#c2385a"/><circle cx="220" cy="95" r="7" fill="#c2385a"/></svg>` },
+  fr: { caption: 'a formal French rose garden \u2014 tidy hedges and one grand fountain.',
+    svg:`<svg viewBox="0 0 300 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="300" height="180" fill="#f3e4e0"/><rect x="0" y="150" width="300" height="30" fill="#8fce6b"/><circle cx="150" cy="100" r="26" fill="#cfe9e2"/><circle cx="150" cy="100" r="10" fill="#9dc9e0"/><circle cx="90" cy="130" r="8" fill="#e0557d"/><circle cx="210" cy="130" r="8" fill="#e0557d"/><circle cx="60" cy="140" r="6" fill="#c2385a"/><circle cx="240" cy="140" r="6" fill="#c2385a"/></svg>` },
+  nl: { caption: 'a Dutch tulip field \u2014 rows of color stretching to the horizon.',
+    svg:`<svg viewBox="0 0 300 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="300" height="90" fill="#cfe6f2"/><rect y="90" width="300" height="90" fill="#bfe08f"/>${[0,1,2,3,4].map(r=>[0,1,2,3,4,5,6].map(c=>`<circle cx="${20+c*45}" cy="${105+r*14}" r="6" fill="${['#e0557d','#f2a65a','#f2d34a','#a273d1'][(r+c)%4]}"/>`).join('')).join('')}</svg>` }
+};
+function setWorldTheme(key){
+  const stage = document.getElementById('world-stage');
+  stage.dataset.built = '1';
+  const theme = WORLD_THEMES[key];
+  stage.style.animation = 'none'; void stage.offsetWidth; stage.style.animation = 'worldFade 0.6s ease';
+  stage.innerHTML = theme.svg;
+  document.getElementById('world-caption').textContent = theme.caption;
+  document.querySelectorAll('#world-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.w === key));
+}
+
+/* ---- 7. paper crane messenger ---- */
+const CRANE_MESSAGES = [
+  "even on quiet days, you're the good part I keep coming back to.",
+  "I don't say it enough, but you make hard days feel lighter.",
+  "if I could fold every nice thought about you into paper, I'd run out of paper first.",
+  "you're the kind of person worth building a whole garden for.",
+  "some people are a season. you feel like all four, somehow.",
+  "this message flew a long way just to say: I'm glad you're you."
+];
+const CRANE_DECK_KEY = 'sara_crane_deck_v1';
+let craneDeck = [];
+function loadCraneState(){
+  try { craneDeck = JSON.parse(localStorage.getItem(CRANE_DECK_KEY) || '[]'); } catch(e){ craneDeck = []; }
+}
+function saveCraneState(){
+  try { localStorage.setItem(CRANE_DECK_KEY, JSON.stringify(craneDeck)); } catch(e){}
+}
+function nextCraneMessage(){
+  if (craneDeck.length === 0){
+    craneDeck = [...Array(CRANE_MESSAGES.length).keys()];
+    for (let i = craneDeck.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [craneDeck[i], craneDeck[j]] = [craneDeck[j], craneDeck[i]];
+    }
+  }
+  const idx = craneDeck.pop();
+  saveCraneState();
+  return CRANE_MESSAGES[idx];
+}
+function craneSVG(){
+  return `<svg viewBox="0 0 100 70"><polygon points="50,5 90,50 65,45 50,65 35,45 10,50" fill="#fdf1e4" stroke="#c98f7d" stroke-width="1.5"/><polygon points="50,5 65,45 50,38 35,45" fill="#f6ddc9"/></svg>`;
+}
+function initCraneStage(){
+  const stage = document.getElementById('crane-stage');
+  stage.innerHTML = `<div id="paper-crane" onclick="deliverCrane()">${craneSVG()}</div>`;
+  document.getElementById('crane-message').classList.remove('show');
+  document.getElementById('crane-message').textContent = '';
+}
+function deliverCrane(){
+  const crane = document.getElementById('paper-crane');
+  crane.classList.remove('unfolded'); void crane.offsetWidth; crane.classList.add('unfolded');
+  const msgEl = document.getElementById('crane-message');
+  msgEl.textContent = nextCraneMessage();
+  msgEl.classList.add('show');
+}
+
+/* ---- 8. ultimate secret ending ---- */
+function renderUltimatePage(){
+  const otherKeys = BONUS_KEYS.filter(k => k !== 'secret');
+  const foundCount = otherKeys.filter(k => bonusVisited.includes(k)).length;
+  const allFound = foundCount === otherKeys.length;
+  if (!allFound){
+    document.getElementById('ultimate-locked').style.display = 'flex';
+    document.getElementById('ultimate-unlocked').style.display = 'none';
+    document.getElementById('ultimate-progress-text').textContent =
+      foundCount + ' of ' + otherKeys.length + ' hidden surprises found so far \u2014 keep exploring, Sara.';
+  } else {
+    document.getElementById('ultimate-locked').style.display = 'none';
+    document.getElementById('ultimate-unlocked').style.display = 'block';
+    buildUltimateFireflies();
+    document.getElementById('ultimate-final-message').innerHTML =
+      `you opened every little door in this garden \u2014 the wish, the letters, the flowers, all of it. ` +
+      `that kind of curiosity is exactly why this whole thing was worth building. ` +
+      `thank you for looking closely, Sara. this last page was always waiting just for you.`;
+    awardBadge('bonus_explorer');
+  }
+}
+function buildUltimateFireflies(){
+  const field = document.getElementById('ultimate-fireflies');
+  if (field.dataset.built) return;
+  field.dataset.built = '1';
+  let html = '';
+  for (let i=0;i<10;i++){
+    const left = Math.random()*94, top = 10 + Math.random()*70;
+    const dur = 2.4 + Math.random()*2.2, delay = -Math.random()*dur;
+    html += `<div class="bg-firefly" style="left:${left}%; top:${top}%; animation-duration:${dur}s; animation-delay:${delay}s;"></div>`;
+  }
+  field.innerHTML = html;
+}
+
+loadBadges();
+loadGrownFlowers();
+populateChoices();
+initPetals();
+initBonusScene();
+</script>
+</body>
+</html>
